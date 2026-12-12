@@ -51,6 +51,7 @@ export function compact<T extends object>(obj: T): Partial<T> {
 const SCHEDULE_NON_EVENING_REGEX =
   /([MTWRFS]+)\s*((1[0-2]?|[2-9])(\.\d+)?(-(1[0-2]?|[2-9])(\.\d+)?)?)/
 const SCHEDULE_EVENING_REGEX = /([MTWRFS]+)\s+EVE\s*\((.+)\)/
+const SCHEDULE_EVENING_REGEX = /([MTWRFS]+)\s+EVE\s*\(([^)]+)\)?/
 const SCHEDULE_QUARTER_INFO_REGEX = /\((begins|ends|meets)\s+(.+?)\)/i
 const TBA_PATTERNS = [/tba/i, /tbd/i, /^\*/, /arranged/i]
 
@@ -116,6 +117,8 @@ export function buildScheduleString(rows: WarehouseOfferedRow[]): {
       const evening = time.match(SCHEDULE_EVENING_REGEX)
       if (evening) {
         dest.push(`${row.MEET_PLACE}/${evening[1]}/1/${evening[2]}`)
+        const eveTime = evening[2].replace(/\.\s*$/, '').trim()
+        dest.push(`${row.MEET_PLACE}/${evening[1]}/1/${eveTime}`)
         continue
       }
       dest.push('TBA')
