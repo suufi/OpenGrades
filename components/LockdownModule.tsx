@@ -201,6 +201,15 @@ function LockdownModule({ academicYears }: { academicYears: string[] }) {
           return
         }
         if (wasMITUndergrad === false) {
+          try {
+            await fetch('/api/me/degree-terms', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ undergradTerms: [] })
+            })
+          } catch (e) {
+            console.error('Failed to seed graduate programTerms', e)
+          }
           window.location.href = '/classes'
 
           return

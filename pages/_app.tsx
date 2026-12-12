@@ -668,20 +668,12 @@ function ContentFetcher(props: AppProps) {
     )
   }
 
-  const needsDegreeTermAssignment = (() => {
-    const isGrad = userProfile?.year === 'G'
-    const hasProgramTerms = Array.isArray(userProfile?.programTerms) && (userProfile?.programTerms?.length > 0)
-    const hasMultipleAffiliations = Array.isArray(userProfile?.courseAffiliation) && (userProfile?.courseAffiliation?.length > 1)
-
-    return isGrad && hasMultipleAffiliations && !hasProgramTerms
-  })()
-
   const needsEmailOptIn = userProfile?.emailOptIn === null || userProfile?.emailOptIn === undefined
 
   return (
     !userProfile.banned || userProfile.verified === false
       ? <>
-        {needsEmailOptIn || needsDegreeTermAssignment || !(userProfile?.trustLevel !== undefined && userProfile?.trustLevel > 0)
+        {needsEmailOptIn || !(userProfile?.trustLevel !== undefined && userProfile?.trustLevel > 0)
           ? <LockdownModule academicYears={availableAcademicYears} {...pageProps} />
           : <Component {...pageProps} />
         }

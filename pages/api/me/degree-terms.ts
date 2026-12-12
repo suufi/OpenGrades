@@ -148,11 +148,11 @@ async function handler (
                     })
                 }
 
-                const { programTerms = [], undergradTerms = [] } = validation.data
+                const { programTerms, undergradTerms } = validation.data
 
-                let finalProgramTerms = programTerms
+                let finalProgramTerms = programTerms ?? []
 
-                if ((finalProgramTerms.length === 0) && (undergradTerms && undergradTerms.length > 0)) {
+                if (finalProgramTerms.length === 0 && undergradTerms !== undefined) {
                     const userForAff = await User.findOne({ email })
                         .populate('courseAffiliation')
                         .populate('classesTaken')

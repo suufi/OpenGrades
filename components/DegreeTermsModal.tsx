@@ -119,25 +119,11 @@ export default function DegreeTermsModal({ opened, onClose, onSave, embedded, in
         setLoading(true)
         try {
             const undergradTerms = termAssignments.filter(ta => ta.level === 'U').map(ta => ta.term)
-            const gradTerms = termAssignments.filter(ta => ta.level === 'G').map(ta => ta.term)
-
-            const undergradProgramId = (selectedUndergradProgramIds && selectedUndergradProgramIds.length > 0)
-                ? selectedUndergradProgramIds[0]
-                : (programs.find(p => p.courseLevel === 'U')?._id || null)
-            const gradProgramId = programs.find(p => p.courseLevel === 'G')?._id || null
-
-            const programTerms: Array<{ program: string, terms: string[] }> = []
-            if (undergradProgramId && undergradTerms.length > 0) {
-                programTerms.push({ program: undergradProgramId, terms: undergradTerms })
-            }
-            if (gradProgramId && gradTerms.length > 0) {
-                programTerms.push({ program: gradProgramId, terms: gradTerms })
-            }
 
             const response = await fetch('/api/me/degree-terms', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ programTerms })
+                body: JSON.stringify({ undergradTerms })
             })
 
             const result = await response.json()

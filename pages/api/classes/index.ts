@@ -540,6 +540,8 @@ async function handler(
           return aliases
         }
 
+        body.term = String(body.term ?? '').trim().toUpperCase()
+
         await AuditLog.create({
           actor: user._id,
           type: 'FetchDepartment',
@@ -601,9 +603,12 @@ async function handler(
             const apiFetch = await mitApiFetch(
               `${getMitCourseCatalogBaseUrl()}terms/${encodeURIComponent(body.term)}/subjects?dept=${encodeURIComponent(department)}`
             ).then(async (response) => {
-              const res = await response.json()
-              if (response.ok) return res
-              throw new Error(res.errorDescription || 'Failed to fetch department')
+              const text = await response.text()
+              let res: any
+              try { res = JSON.parse(text) } catch { res = undefined }
+              if (response.ok && res) return res
+              const detail = res?.errorDescription || res?.message || res?.error || text.slice(0, 300) || response.statusText
+              throw new Error(`MIT catalog API ${response.status} for term "${body.term}", dept "${department}": ${detail}`)
             })
 
             const classMatchRegex = /((?:\d+[A-Z]?|[A-Z]+)\.\w+)/g
