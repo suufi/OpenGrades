@@ -16,6 +16,7 @@ import ClassSearch from './ClassSearch'
 import DegreeTermsModal from './DegreeTermsModal'
 import { buildUndergradProgramSelectData } from '@/utils/courseOptions'
 import { buildTermCode, formatAcademicYear, formatTermDisplay } from '@/utils/formatTerm'
+import { summarizeGradeReport } from '@/utils/gradeReportSummary'
 
 type State = {
   data: string
@@ -284,7 +285,7 @@ function LockdownModule({ academicYears }: { academicYears: string[] }) {
       .then(async (res) => {
         const body = await res.json()
         if (res.ok && body.data) {
-          const { matchedClasses = [], partialReviews = [] } = body.data
+          const { matchedClasses = [], partialReviews = [], unmatchedClasses = [], creditedSubjects = [] } = body.data
 
           if (partialReviews && Array.isArray(partialReviews)) {
             setPartialReviewsData(partialReviews)
@@ -326,7 +327,10 @@ function LockdownModule({ academicYears }: { academicYears: string[] }) {
               },
             }))
           } else {
-            showNotification({ title: 'No classes found', message: 'No matching classes were found in your grade report. Please check that your grade report was copied correctly.' })
+            showNotification({
+              ...summarizeGradeReport({ matchedCount: 0, unmatchedClasses, creditedCount: creditedSubjects.length }),
+              autoClose: 12000,
+            })
           }
         } else {
           console.error(body)

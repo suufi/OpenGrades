@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { IClass, IClassReview } from '@/types'
 import Link from 'next/link'
 import { compareTermsSequential, formatAcademicYear, getTermEmoji } from '@/utils/formatTerm'
+import { summarizeGradeReport } from '@/utils/gradeReportSummary'
 import { usePlausibleTracker } from '@/utils/plausible'
 
 const GradeReportModal = ({ opened, onClose, onAddClasses }: {
@@ -32,7 +33,7 @@ const GradeReportModal = ({ opened, onClose, onAddClasses }: {
 
             const body = await response.json()
             if (response.ok && body.data) {
-                const { matchedClasses = [], partialReviews = [] } = body.data
+                const { matchedClasses = [], partialReviews = [], unmatchedClasses = [], creditedSubjects = [] } = body.data
 
                 const classesWithReviews = matchedClasses.reduce((acc: Record<string, IClass[]>, cls: IClass & { partialReviewGrade?: string; isDroppedClass?: boolean }) => {
                     const key = `${cls.academicYear}`
@@ -54,7 +55,14 @@ const GradeReportModal = ({ opened, onClose, onAddClasses }: {
 
                 setParsedClasses(classesWithReviews)
                 setPartialReviews(partialReviews)
-                showNotification({ title: 'Success!', message: 'Grade report parsed successfully.', color: 'green' })
+                showNotification({
+                    ...summarizeGradeReport({
+                        matchedCount: matchedClasses.length,
+                        unmatchedClasses,
+                        creditedCount: creditedSubjects.length,
+                    }),
+                    autoClose: 12000,
+                })
             } else {
                 showNotification({ title: 'Error!', message: body.message, color: 'red' })
             }

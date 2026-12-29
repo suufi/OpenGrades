@@ -9,6 +9,7 @@ import {
     parseGradeReportTermHeader,
 } from '@/utils/formatTerm'
 import { isMitGradeReportSubjectNumber, matchMitGradeReportSubjectLinePrefix } from '@/utils/courseNumbers'
+import type { UnmatchedGradeReportClass } from '@/utils/gradeReportSummary'
 import formidable from 'formidable'
 import fs from 'fs'
 
@@ -500,17 +501,18 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
             // Match the parsed classes against the MongoDB collection
             const matchedClasses = []
             const partialReviews = []
+            const unmatchedClasses: UnmatchedGradeReportClass[] = []
 
             for (const cls of parsedClasses) {
-                const matchedClass = await Class.findOne({
+                const classQuery = {
                     $or: [
                         { subjectNumber: cls.subjectNumber },
                         { aliases: cls.subjectNumber },
                     ],
                     academicYear: cls.academicYear,
                     term: cls.term,
-                    reviewable: true
-                })
+                }
+                const matchedClass = await Class.findOne({ ...classQuery, reviewable: true })
 
                 if (matchedClass) {
                     matchedClasses.push(matchedClass)
@@ -529,6 +531,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
 
                         partialReviews.push(partialReview)
                     }
+                } else {
+                    unmatchedClasses.push({
+                        subjectNumber: cls.subjectNumber,
+                        term: cls.term,
+                        reason: await Class.exists(classQuery) ? 'not_reviewable' : 'not_found',
+                    })
                 }
             }
 
@@ -539,7 +547,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
                 )
             }
 
-            return res.status(200).json({ success: true, data: { matchedClasses, partialReviews, creditedSubjects } })
+            return res.status(200).json({ success: true, data: { matchedClasses, partialReviews, creditedSubjects, unmatchedClasses } })
         } catch (error) {
             console.error('Grade report upload error:', error)
             return res.status(500).json({ success: false, message: error.toString() })

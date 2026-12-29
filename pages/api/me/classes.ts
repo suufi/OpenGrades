@@ -4,6 +4,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { getUserFromRequest } from '@/utils/authMiddleware'
 import { withApiLogger } from '@/utils/apiLogger'
 import { isDemoAccountEmail } from '@/utils/demoAccount'
+import { isFirstSemesterFirstYear } from '@/utils/firstSemester'
 
 import ClassReview from '@/models/ClassReview'
 import User from '@/models/User'
@@ -98,7 +99,19 @@ async function handler(
                         if (reviewsToMake.length > 0) {
                             await addKarma(user._id, KARMA_GRADE_REPORT, 'Uploaded grade report')
                         }
-                        await User.updateOne({ email }, { lastGradeReportUpload: body.partialReviews.length > 0 ? new Date() : null })
+
+                        let countsAsUpload = body.partialReviews.length > 0
+                        if (!countsAsUpload && body.classesTaken?.length > 0) {
+                            const saved = await User.findOne({ email })
+                                .select('year classesTaken')
+                                .populate<{ classesTaken: { term: string }[] }>('classesTaken', 'term')
+                                .lean()
+                            countsAsUpload = isFirstSemesterFirstYear(
+                                saved?.year,
+                                (saved?.classesTaken ?? []).filter(Boolean).map((c) => c.term)
+                            )
+                        }
+                        await User.updateOne({ email }, { lastGradeReportUpload: countsAsUpload ? new Date() : null })
                     }
 
                     return res.status(200).json({ success: true, data: await User.findOne({ email }).populate('classesTaken').lean() })
