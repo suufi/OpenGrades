@@ -147,7 +147,12 @@ const ClassSchema = new mongoose.Schema<IClass>({
     type: HarvardSourceSchema,
     default: undefined
   },
-  // MIT Data Warehouse enrichment (scripts/sync-warehouse.ts)
+  // Edited on the admin page, so the warehouse sync leaves them alone
+  manualFields: {
+    type: [String],
+    default: undefined
+  },
+  // From the MIT Data Warehouse
   level: {
     type: String,
     enum: ['U', 'G', null],

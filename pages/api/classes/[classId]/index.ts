@@ -67,9 +67,13 @@ async function handler(
         if (Object.keys(update).length === 0) {
           return res.status(400).json({ success: false, message: 'No valid fields to update' })
         }
+        const before = await Class.findById(classId).select('instructors description subjectTitle aliases').lean()
+        const trimmed = (value: unknown) => JSON.stringify([value ?? []].flat().map((text) => String(text).trim()).filter(Boolean))
+        const edited = (['instructors', 'description', 'subjectTitle', 'aliases'] as const)
+          .filter((field) => field in update && trimmed(update[field]) !== trimmed(before?.[field]))
         const updated = await Class.findByIdAndUpdate(
           classId,
-          { $set: update },
+          { $set: update, ...(edited.length > 0 && { $addToSet: { manualFields: { $each: edited } } }) },
           { new: true, runValidators: true }
         ).lean()
         if (!updated) {

@@ -1,9 +1,16 @@
 import ScheduledNotification from '@/models/ScheduledNotification'
 import PushReceipt from '@/models/PushReceipt'
 import PushToken from '@/models/PushToken'
+import { processOutbox } from '@/utils/emailOutbox'
 import mongoConnection from '@/utils/mongoConnection'
+import { loadRegistrarCalendar } from '@/utils/registrarCalendar'
 import { sendPushNotification } from '@/utils/sendPushNotification'
+import { queueWelcomeTests } from '@/utils/sendWelcomeEmail'
 import { expoRequestHeaders, partitionReceipts, type ExpoPushReceipt } from '@/utils/expoPushHelpers'
+import { easternNow, getAutomationMode, runTermAutomation } from '@/utils/termAutomation'
+import { mongoTermStore } from '@/utils/termStore'
+import { getWarehouseMode } from '@/utils/warehouseRun'
+import { getWelcomeMode } from '@/utils/welcomeEmail'
 import type { NotificationCategory } from '@/types'
 
 const TICK_INTERVAL_MS = 30000
@@ -96,14 +103,62 @@ export async function processDueReceipts(now: Date = new Date()): Promise<void> 
     )
   }
 }
+let termAutomationDoneOn: string | null = null
+
+async function runDailyTermAutomation(now: Date = new Date()): Promise<void> {
+  const { today } = easternNow(now)
+  if (termAutomationDoneOn === today) return
+
+  const result = await runTermAutomation({
+    mode: getAutomationMode(process.env.TERM_AUTOMATION),
+    now,
+    store: mongoTermStore,
+    loadEvents: async () => {
+      try {
+        return (await loadRegistrarCalendar()).events
+      } catch (error) {
+        console.error('Registrar calendar unavailable, using saved term dates:', error)
+        throw error
+      }
+    },
+  })
+  if (result === 'done') termAutomationDoneOn = today
+}
+
+let welcomeTestsQueued = false
+
+async function queueWelcomeTestsOnce(): Promise<void> {
+  if (welcomeTestsQueued) return
+  await queueWelcomeTests()
+  welcomeTestsQueued = true
+}
+
+async function runStep(name: string, step: () => Promise<void>): Promise<void> {
+  try {
+    await step()
+  } catch (error) {
+    console.error(`Scheduler step failed (${name}):`, error)
+  }
+}
 
 async function tick(): Promise<void> {
   try {
     await mongoConnection()
-    await processDueNotifications()
-    await processDueReceipts()
   } catch (error) {
     console.error('Notification scheduler tick failed:', error)
+    return
+  }
+
+  await runStep('notifications', () => processDueNotifications())
+  await runStep('push receipts', () => processDueReceipts())
+
+  const termAutomation = getAutomationMode(process.env.TERM_AUTOMATION)
+  const welcomeEmail = getWelcomeMode(process.env.WELCOME_EMAIL)
+  if (termAutomation !== 'off') await runStep('term automation', () => runDailyTermAutomation())
+  if (welcomeEmail === 'test') await runStep('welcome email tests', () => queueWelcomeTestsOnce())
+  const warehouseSync = getWarehouseMode(process.env.WAREHOUSE_SYNC)
+  if ([termAutomation, welcomeEmail, warehouseSync].some((mode) => mode !== 'off')) {
+    await runStep('email', () => processOutbox())
   }
 }
 

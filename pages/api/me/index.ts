@@ -5,6 +5,7 @@ import { withApiLogger } from '@/utils/apiLogger'
 import { addKarma, getKarmaBalance } from '@/utils/karma'
 import { KARMA_GRADE_REPORT } from '@/utils/karmaConstants'
 import { planPartialReviews } from '@/utils/partialReviews'
+import { queueWelcomeEmail } from '@/utils/sendWelcomeEmail'
 import mongoose from 'mongoose'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { z } from 'zod'
@@ -101,8 +102,6 @@ async function handler(
           if (data.referredBy) updateData.referredBy = referredByUser ? new mongoose.Types.ObjectId(referredByUser._id) : undefined
           if (typeof data.emailOptIn === 'boolean') updateData.emailOptIn = data.emailOptIn
           if (typeof data.karmaDisplayKerb === 'boolean') updateData.karmaDisplayKerb = data.karmaDisplayKerb
-          const currentTrustLevel = (userDoc as any).trustLevel ?? 0
-          if (currentTrustLevel < 1) updateData.trustLevel = 1
 
           if (data.undergradProgramIds && data.undergradProgramIds.length > 0) {
             const existingAffiliations = userDoc?.courseAffiliation || []
@@ -119,6 +118,13 @@ async function handler(
           }
 
           await User.findOneAndUpdate({ email }, updateOps)
+
+          const newUser = await User.findOneAndUpdate(
+            { email, trustLevel: { $not: { $gte: 1 } } },
+            { $set: { trustLevel: 1 } },
+            { new: true }
+          ).lean()
+          if (newUser) await queueWelcomeEmail({ ...newUser, _id: String(newUser._id) })
 
           if (data.partialReviews) {
             const authorId = userDoc?._id

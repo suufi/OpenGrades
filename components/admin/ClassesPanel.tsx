@@ -18,6 +18,7 @@ import { isMitTermCode } from '@/utils/formatTerm'
 
 import { adminQueryKeys, useCatalogCounts } from './adminHealth'
 import { EditClassForm } from './EditClassForm'
+import { TermsSection } from './TermsSection'
 
 const COLUMN_OPTIONS = [
     { value: 'display', label: 'Hidden marker' },
@@ -155,16 +156,24 @@ function CatalogSyncDrawer({
                             const failedInfo = data.failedDepartments?.length > 0
                                 ? ` Failed: ${data.failedDepartments.join(', ')}.`
                                 : ''
+                            const offeredInfo = data.nowOffered || data.noLongerOffered
+                                ? ` ${data.nowOffered} now offered, ${data.noLongerOffered} no longer offered.`
+                                : ''
+                            const ignoredInfo = data.ignoredOfferedChanges > 0
+                                ? ` MIT's data disagrees on whether ${data.ignoredOfferedChanges} classes are offered. That many is probably a mistake, so none of them were changed.`
+                                : ''
+                            const needsAttention = data.failedDepartments?.length > 0 || Boolean(ignoredInfo)
                             const durationInfo = data.totalDuration ? ` Completed in ${data.totalDuration}s.` : ''
 
                             if (notificationId) {
                                 notifications.update({
                                     id: notificationId,
                                     title: data.failedDepartments?.length > 0 ? 'Partially complete' : 'Sync complete',
-                                    message: `Created ${data.newClasses} classes. Updated ${data.updatedClasses} classes.${durationInfo}${failedInfo}`,
-                                    color: data.failedDepartments?.length > 0 ? 'yellow' : 'green',
+                                    message: `Created ${data.newClasses} classes. Updated ${data.updatedClasses} classes.${offeredInfo}${durationInfo}${failedInfo}${ignoredInfo}`,
+                                    color: needsAttention ? 'yellow' : 'green',
                                     loading: false,
-                                    autoClose: 5000
+                                    withCloseButton: true,
+                                    autoClose: ignoredInfo ? false : 5000
                                 })
                             }
                             if (data.newClasses > 0 || data.updatedClasses > 0) {
@@ -348,6 +357,7 @@ export function ClassesPanel() {
         loadClasses()
         queryClient.invalidateQueries({ queryKey: adminQueryKeys.catalogCounts })
         queryClient.invalidateQueries({ queryKey: adminQueryKeys.twins })
+        queryClient.invalidateQueries({ queryKey: adminQueryKeys.terms })
     }
 
     const clearFilters = () => {
@@ -485,6 +495,8 @@ export function ClassesPanel() {
 
     return (
         <Stack gap="md">
+            <TermsSection onChanged={refreshAfterCatalogChange} />
+
             <Group gap="sm" wrap="wrap">
                 <TextInput
                     style={{ flex: 1, minWidth: 220 }}

@@ -111,6 +111,7 @@ export interface IClass {
     institution?: 'mit' | 'harvard'
     harvardCatalogId?: string
     harvardSource?: IHarvardCourse
+    manualFields?: string[]
     // MIT Data Warehouse
     level?: 'U' | 'G' | null
     unitsBreakdown?: {

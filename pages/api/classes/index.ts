@@ -8,6 +8,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 
 import { getUserFromRequest } from '@/utils/authMiddleware'
 import { withApiLogger } from '@/utils/apiLogger'
+import { applyClassSync } from '@/utils/applyClassSync'
 import {
   applyInstitutionToMongoQuery,
   parseInstitutionFiltersFromRequest,
@@ -503,11 +504,12 @@ async function handler(
           })
         }
 
-        const sendComplete = (newClasses: number, updatedClasses: number, failedDeps: string[] = [], duration: number = 0) => {
+        const sendComplete = (newClasses: number, updatedClasses: number, offeredChanges: Awaited<ReturnType<typeof applyClassSync>>, failedDeps: string[] = [], duration: number = 0) => {
           sendMessage({
             type: 'complete',
             newClasses,
             updatedClasses,
+            ...offeredChanges,
             failedDepartments: failedDeps,
             totalDuration: duration
           })
@@ -811,10 +813,13 @@ async function handler(
           }))
         )
 
+        const offeredChanges = await applyClassSync(allClasses, { reviewable: Boolean(body.reviewable) })
+
         const totalDuration = Math.round((Date.now() - startTime) / 1000)
         sendComplete(
           bulkAddResult.insertedCount,
           bulkWriteUpdate.modifiedCount + bulkWriteCrossListedUpdate.modifiedCount,
+          offeredChanges,
           failedDepartments.map(f => f.department),
           totalDuration
         )

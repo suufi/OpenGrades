@@ -113,6 +113,11 @@ jobs:
           echo "PLAUSIBLE_API_KEY=${{ secrets.PLAUSIBLE_API_KEY }}" >> .env
           echo "PLAUSIBLE_API_DOMAIN=${{ secrets.PLAUSIBLE_API_DOMAIN }}" >> .env
           echo "DEMO_ACCOUNT_EMAILS=${{ secrets.DEMO_ACCOUNT_EMAILS }}" >> .env
+          echo "OWNER_EMAIL=${{ secrets.OWNER_EMAIL }}" >> .env
+          echo "TERM_AUTOMATION=${{ vars.TERM_AUTOMATION || 'off' }}" >> .env
+          echo "WELCOME_EMAIL=${{ vars.WELCOME_EMAIL || 'off' }}" >> .env
+          echo "WAREHOUSE_SYNC=${{ vars.WAREHOUSE_SYNC || 'off' }}" >> .env
+          echo "WAREHOUSE_SYNC_SECRET=${{ secrets.WAREHOUSE_SYNC_SECRET }}" >> .env
 
 
 

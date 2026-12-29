@@ -2,12 +2,15 @@ import { useQuery } from '@tanstack/react-query'
 
 import { MIT_DEPARTMENT_OPTIONS } from '@/utils/departments'
 import { compareTermsLatest } from '@/utils/formatTerm'
+import type { AutomationMode } from '@/utils/termAutomation'
+import type { TermSummary } from '@/utils/termSummary'
 
 export const adminQueryKeys = {
     catalogCounts: ['admin', 'catalog-counts'] as const,
     twins: ['admin', 'twins'] as const,
     embeddingStatus: ['admin', 'embedding-status'] as const,
     notifications: ['admin', 'notifications'] as const,
+    terms: ['admin', 'terms'] as const,
 }
 
 export interface DepartmentCount {
@@ -63,6 +66,13 @@ export function useCatalogCounts() {
     return useQuery({
         queryKey: adminQueryKeys.catalogCounts,
         queryFn: () => getJson<TermDeptCounts[]>('/api/classes/count'),
+    })
+}
+
+export function useTerms() {
+    return useQuery({
+        queryKey: adminQueryKeys.terms,
+        queryFn: () => getJson<{ mode: AutomationMode; terms: TermSummary[] }>('/api/terms'),
     })
 }
 

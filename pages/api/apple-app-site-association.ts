@@ -19,6 +19,16 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
               comment: "The store redirect must open in the browser even when the app is installed",
             },
             {
+              "/": "/unsubscribe",
+              exclude: true,
+              comment: "The app has no unsubscribe screen",
+            },
+            {
+              "/": "/classes",
+              exclude: true,
+              comment: "The app only has screens for single classes",
+            },
+            {
               "/": "*",
               comment: "Allow all other paths",
             },
