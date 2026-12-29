@@ -17,6 +17,7 @@ import DegreeTermsModal from './DegreeTermsModal'
 import { buildUndergradProgramSelectData } from '@/utils/courseOptions'
 import { buildTermCode, formatAcademicYear, formatTermDisplay } from '@/utils/formatTerm'
 import { summarizeGradeReport } from '@/utils/gradeReportSummary'
+import { mergePartialReviews } from '@/utils/partialReviews'
 
 type State = {
   data: string
@@ -285,10 +286,10 @@ function LockdownModule({ academicYears }: { academicYears: string[] }) {
       .then(async (res) => {
         const body = await res.json()
         if (res.ok && body.data) {
-          const { matchedClasses = [], partialReviews = [], unmatchedClasses = [], creditedSubjects = [] } = body.data
+          const { matchedClasses = [], partialReviews = [], unmatchedClasses = [], creditedSubjects = [], hiddenGradesOnly = false } = body.data
 
           if (partialReviews && Array.isArray(partialReviews)) {
-            setPartialReviewsData(partialReviews)
+            setPartialReviewsData((previous) => mergePartialReviews(previous, partialReviews))
           }
 
           if (matchedClasses && Array.isArray(matchedClasses) && matchedClasses.length > 0) {
@@ -296,7 +297,7 @@ function LockdownModule({ academicYears }: { academicYears: string[] }) {
             const newAcademicYearsTaken = [
               ...new Set((matchedClasses as IClass[]).map((c: IClass) => formatAcademicYear(c.academicYear))),
             ]
-            setAcademicYearsTaken(newAcademicYearsTaken)
+            setAcademicYearsTaken((previous) => [...new Set([...previous, ...newAcademicYearsTaken])])
 
             // Add partial reviews to classes
             const classesWithPartialReviews = matchedClasses.map((cls: IClass & { partialReviewGrade?: string; isDroppedClass?: boolean }) => {
@@ -321,14 +322,15 @@ function LockdownModule({ academicYears }: { academicYears: string[] }) {
 
             form.setValues((prevValues) => ({
               ...prevValues,
-              classes: {
-                ...prevValues.classes,
-                ...newClasses,
-              },
+              classes: Object.entries(newClasses as Record<string, string[]>).reduce<Record<string, string[]>>((acc, [term, ids]) => {
+                // Hidden Grades list only some of a term's classes, so add to what is there.
+                acc[term] = [...new Set([...(acc[term] ?? []), ...ids])]
+                return acc
+              }, { ...(prevValues.classes as Record<string, string[]>) }),
             }))
           } else {
             showNotification({
-              ...summarizeGradeReport({ matchedCount: 0, unmatchedClasses, creditedCount: creditedSubjects.length }),
+              ...summarizeGradeReport({ matchedCount: 0, unmatchedClasses, creditedCount: creditedSubjects.length, hiddenGradesOnly }),
               autoClose: 12000,
             })
           }
@@ -544,8 +546,8 @@ function LockdownModule({ academicYears }: { academicYears: string[] }) {
               <Stepper.Step label="Class History" description="Add classes you've taken">
                 <Stack>
                   <Text> To maintain the platform, we depend on students providing reviews for classes they&apos;ve taken in the past. In the semesters fields below, please input the classes you&apos;ve taken (or dropped). You don&apos;t have to review every class, but please try to review as many as you can. By listing a class below, we may reach out to you to request a class review if there is interest in a class but little to no reviews. </Text>
-                  <Text> You can manually search for classes below or copy and paste your <Link target="_blank" href='https://student.mit.edu/cgi-bin/shrwsgrd.sh'>grade report</Link> (entire page) from the MIT Registrar. </Text>
-                  <Textarea variant='filled' defaultValue={gradeReport} onChange={(e) => setGradeReport(e.target.value)} label="Grade Report" placeholder="Copy and paste your grade report here" />
+                  <Text> You can manually search for classes below or copy and paste your <Link target="_blank" href='https://student.mit.edu/cgi-bin/shrwsgrd.sh'>grade report</Link> (entire page) from the MIT Registrar. Have P/NR classes? Paste your Hidden Grades page too. </Text>
+                  <Textarea variant='filled' defaultValue={gradeReport} onChange={(e) => setGradeReport(e.target.value)} label="Grade Report" placeholder="Copy and paste your grade report or Hidden Grades here" />
                   <Switch
                     label="Generate prefilled reviews with your grades from your grade report"
                     checked={partialReviewsEnabled}

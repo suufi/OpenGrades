@@ -4,27 +4,17 @@ import { getUserFromRequest } from '@/utils/authMiddleware'
 import { withApiLogger } from '@/utils/apiLogger'
 import { addKarma, getKarmaBalance } from '@/utils/karma'
 import { KARMA_GRADE_REPORT } from '@/utils/karmaConstants'
+import { planPartialReviews } from '@/utils/partialReviews'
 import mongoose from 'mongoose'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { z } from 'zod'
 import User from '../../../models/User'
-import { IClassReview } from '../../../types'
 import mongoConnection from '../../../utils/mongoConnection'
 
 type Data = {
   success: boolean,
   data?: object,
   message?: string
-}
-
-function normalizeGrade(grade: string) {
-  if (grade === 'DR') return 'DR'
-
-  if (['A', 'B', 'C', 'D', 'F'].includes(grade[0])) {
-    return grade[0]
-  }
-
-  return grade
 }
 
 async function handler(
@@ -131,38 +121,20 @@ async function handler(
           await User.findOneAndUpdate({ email }, updateOps)
 
           if (data.partialReviews) {
-            const reviewsToMake = []
             const authorId = userDoc?._id
             const existingReviews = await ClassReview.find({ author: authorId }).lean()
-            const existingReviewsByClass = new Map(existingReviews.map((r: IClassReview) => [r.class.toString(), r]))
+            const plan = planPartialReviews(existingReviews as any[], data.partialReviews)
 
-            for (const review of data.partialReviews) {
-              const existingReview = existingReviewsByClass.get(review.class)
-
-              // If existing review has 'D' but new grade report shows 'DR', update it
-              if (existingReview && existingReview.letterGrade === 'D' && review.letterGrade === 'DR') {
-                await ClassReview.updateOne(
-                  { _id: existingReview._id },
-                  { letterGrade: 'DR', droppedClass: true }
-                )
-                continue
-              }
-
-              // Skip if review already exists
-              if (existingReview) {
-                continue
-              }
-
-              reviewsToMake.push({
-                class: review.class,
-                author: authorId,
-                letterGrade: normalizeGrade(review.letterGrade),
-                droppedClass: review.droppedClass,
-                display: false,
-                firstYear: review.firstYear,
-                partial: true,
-              })
+            for (const { _id, set } of plan.update) {
+              await ClassReview.updateOne({ _id }, set)
             }
+
+            const reviewsToMake = plan.create.map((review) => ({
+              ...review,
+              author: authorId,
+              display: false,
+              partial: true,
+            }))
             await ClassReview.create(reviewsToMake)
 
             if (reviewsToMake.length > 0) {

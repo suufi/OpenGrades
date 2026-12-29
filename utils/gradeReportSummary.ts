@@ -23,21 +23,23 @@ function joinTerms(classes: UnmatchedGradeReportClass[]): string {
     return `${terms.slice(0, -1).join(', ')} and ${terms[terms.length - 1]}`
 }
 
-export function summarizeGradeReport({ matchedCount, unmatchedClasses, creditedCount }: {
+export function summarizeGradeReport({ matchedCount, unmatchedClasses, creditedCount, hiddenGradesOnly = false }: {
     matchedCount: number
     unmatchedClasses: UnmatchedGradeReportClass[]
     creditedCount: number
+    hiddenGradesOnly?: boolean
 }): GradeReportSummary {
+    const parsedTitle = hiddenGradesOnly ? 'Hidden Grades parsed' : 'Grade report parsed'
     const notReviewable = unmatchedClasses.filter((c) => c.reason === 'not_reviewable')
     const skipped = `${countOf(notReviewable.length, 'class', 'classes')} from ${joinTerms(notReviewable)}`
 
     if (matchedCount > 0) {
         const found = `Found ${countOf(matchedCount, 'class', 'classes')}. Select "Add Classes" to save them to your profile.`
         if (notReviewable.length === 0) {
-            return { title: 'Grade report parsed', message: found, color: 'green' }
+            return { title: parsedTitle, message: found, color: 'green' }
         }
         return {
-            title: 'Grade report parsed',
+            title: parsedTitle,
             message: `${found} Skipped ${skipped} because OpenGrades hasn't opened them for reviews yet.`,
             color: 'yellow',
         }
@@ -46,7 +48,7 @@ export function summarizeGradeReport({ matchedCount, unmatchedClasses, creditedC
     if (notReviewable.length > 0) {
         return {
             title: 'No classes to add yet',
-            message: `We read ${skipped}, but OpenGrades hasn't opened them for reviews yet. Please upload your grade report again once they're open.`,
+            message: `We read ${skipped}, but OpenGrades hasn't opened them for reviews yet. Please ${hiddenGradesOnly ? 'paste your Hidden Grades' : 'upload your grade report'} again once they're open.`,
             color: 'yellow',
         }
     }
@@ -54,7 +56,7 @@ export function summarizeGradeReport({ matchedCount, unmatchedClasses, creditedC
     if (unmatchedClasses.length > 0) {
         return {
             title: 'No classes found',
-            message: `We read your grade report, but couldn't find ${countOf(unmatchedClasses.length, 'class', 'classes')} from it in the OpenGrades catalog.`,
+            message: `We read your ${hiddenGradesOnly ? 'Hidden Grades' : 'grade report'}, but couldn't find ${countOf(unmatchedClasses.length, 'class', 'classes')} from it in the OpenGrades catalog.`,
             color: 'yellow',
         }
     }

@@ -1,4 +1,4 @@
-import { Accordion, Badge, Button, Flex, Group, List, LoadingOverlay, Modal, Stack, Switch, Text, Textarea } from '@mantine/core'
+import { Accordion, Badge, Button, Flex, Group, List, LoadingOverlay, Modal, Spoiler, Stack, Switch, Text, Textarea } from '@mantine/core'
 import { showNotification } from '@mantine/notifications'
 import { useState } from 'react'
 
@@ -19,6 +19,7 @@ const GradeReportModal = ({ opened, onClose, onAddClasses }: {
     const [withPartialReviews, setWithPartialReviews] = useState(true)
     const [partialReviews, setPartialReviews] = useState<{ class: string; letterGrade: string; droppedClass: boolean, firstYear: boolean }[]>([])
     const [parsedClasses, setParsedClasses] = useState<{ [key: string]: IClass[] }>({})
+    const [hiddenGradesOnly, setHiddenGradesOnly] = useState(false)
 
     // Fetch and parse the grade report
     const handleParseGradeReport = async () => {
@@ -33,7 +34,7 @@ const GradeReportModal = ({ opened, onClose, onAddClasses }: {
 
             const body = await response.json()
             if (response.ok && body.data) {
-                const { matchedClasses = [], partialReviews = [], unmatchedClasses = [], creditedSubjects = [] } = body.data
+                const { matchedClasses = [], partialReviews = [], unmatchedClasses = [], creditedSubjects = [], hiddenGradesOnly = false } = body.data
 
                 const classesWithReviews = matchedClasses.reduce((acc: Record<string, IClass[]>, cls: IClass & { partialReviewGrade?: string; isDroppedClass?: boolean }) => {
                     const key = `${cls.academicYear}`
@@ -55,11 +56,13 @@ const GradeReportModal = ({ opened, onClose, onAddClasses }: {
 
                 setParsedClasses(classesWithReviews)
                 setPartialReviews(partialReviews)
+                setHiddenGradesOnly(hiddenGradesOnly)
                 showNotification({
                     ...summarizeGradeReport({
                         matchedCount: matchedClasses.length,
                         unmatchedClasses,
                         creditedCount: creditedSubjects.length,
+                        hiddenGradesOnly,
                     }),
                     autoClose: 12000,
                 })
@@ -84,7 +87,8 @@ const GradeReportModal = ({ opened, onClose, onAddClasses }: {
                 term: terms.length > 0 ? terms[0] : 'Unknown'
             }
         })
-        onAddClasses(parsedClasses, partialReviews)
+
+        onAddClasses(parsedClasses, hiddenGradesOnly && partialReviews.length === 0 ? undefined : partialReviews)
         setGradeReport('')
         setParsedClasses({})
         onClose()
@@ -95,9 +99,12 @@ const GradeReportModal = ({ opened, onClose, onAddClasses }: {
             <LoadingOverlay visible={loading} />
             <Stack>
                 <Text variant='muted'>Please paste your <Link target="_blank" href='https://student.mit.edu/cgi-bin/shrwsgrd.sh'>grade report</Link> (entire page) below to add classes to your profile.</Text>
+                <Spoiler maxHeight={0} showLabel="Have P/NR classes?" hideLabel="Hide" styles={{ control: { fontSize: 'var(--mantine-font-size-sm)' } }}>
+                    <Text size="sm" c="dimmed">Paste your Hidden Grades page here too.</Text>
+                </Spoiler>
 
                 <Textarea
-                    placeholder="Paste your grade report here..."
+                    placeholder="Paste your grade report or Hidden Grades here..."
                     label="Grade Report"
                     value={gradeReport}
                     onChange={(e) => setGradeReport(e.target.value)}

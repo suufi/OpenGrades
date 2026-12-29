@@ -5,24 +5,13 @@ import { getUserFromRequest } from '@/utils/authMiddleware'
 import { withApiLogger } from '@/utils/apiLogger'
 import { isDemoAccountEmail } from '@/utils/demoAccount'
 import { isFirstSemesterFirstYear } from '@/utils/firstSemester'
+import { planPartialReviews } from '@/utils/partialReviews'
 
 import ClassReview from '@/models/ClassReview'
 import User from '@/models/User'
 import { addKarma } from '@/utils/karma'
 import { KARMA_GRADE_REPORT } from '@/utils/karmaConstants'
-import { IClassReview } from '@/types'
 import mongoose from 'mongoose'
-
-function normalizeGrade(grade: string) {
-    if (grade === 'DR') return 'DR'
-
-    if (['A', 'B', 'C', 'D', 'F'].includes(grade[0])) {
-        return grade[0]
-    }
-
-    return grade
-}
-
 
 async function handler(
     req: NextApiRequest,
@@ -61,39 +50,21 @@ async function handler(
                     })
 
                     if (body.partialReviews) {
-                        const reviewsToMake = []
                         const isDemoAuthor = isDemoAccountEmail(email)
                         const existingReviews = await ClassReview.find({ author: new mongoose.Types.ObjectId(user._id) }).lean()
-                        const existingReviewsByClass = new Map(existingReviews.map((r: IClassReview) => [r.class.toString(), r]))
+                        const plan = planPartialReviews(existingReviews as any[], body.partialReviews)
 
-                        for (const review of body.partialReviews) {
-                            const existingReview = existingReviewsByClass.get(review.class)
-
-                            // If existing review has 'D' but new grade report shows 'DR', update it
-                            if (existingReview && existingReview.letterGrade === 'D' && review.letterGrade === 'DR') {
-                                await ClassReview.updateOne(
-                                    { _id: existingReview._id },
-                                    { letterGrade: 'DR', droppedClass: true }
-                                )
-                                continue
-                            }
-
-                            // Skip if review already exists
-                            if (existingReview) {
-                                continue
-                            }
-
-                            reviewsToMake.push({
-                                class: review.class,
-                                author: user._id,
-                                letterGrade: normalizeGrade(review.letterGrade),
-                                droppedClass: review.droppedClass,
-                                display: false,
-                                firstYear: review.firstYear,
-                                partial: true,
-                                ...(isDemoAuthor ? { demo: true } : {})
-                            })
+                        for (const { _id, set } of plan.update) {
+                            await ClassReview.updateOne({ _id }, set)
                         }
+
+                        const reviewsToMake = plan.create.map((review) => ({
+                            ...review,
+                            author: user._id,
+                            display: false,
+                            partial: true,
+                            ...(isDemoAuthor ? { demo: true } : {})
+                        }))
                         await ClassReview.create(reviewsToMake)
 
                         if (reviewsToMake.length > 0) {
@@ -111,7 +82,10 @@ async function handler(
                                 (saved?.classesTaken ?? []).filter(Boolean).map((c) => c.term)
                             )
                         }
-                        await User.updateOne({ email }, { lastGradeReportUpload: countsAsUpload ? new Date() : null })
+                        
+                        if (!plan.onlyHidden || plan.addsGrade) {
+                            await User.updateOne({ email }, { lastGradeReportUpload: countsAsUpload ? new Date() : null })
+                        }
                     }
 
                     return res.status(200).json({ success: true, data: await User.findOne({ email }).populate('classesTaken').lean() })

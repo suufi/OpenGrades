@@ -10,6 +10,7 @@ import {
 } from '@/utils/formatTerm'
 import { isMitGradeReportSubjectNumber, matchMitGradeReportSubjectLinePrefix } from '@/utils/courseNumbers'
 import type { UnmatchedGradeReportClass } from '@/utils/gradeReportSummary'
+import { extractHiddenGrades, mergeHiddenGrades } from '@/utils/hiddenGrades'
 import formidable from 'formidable'
 import fs from 'fs'
 
@@ -496,7 +497,10 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
             }
 
             // Parse the grade report
-            const { parsedClasses, creditedSubjects } = parseGradeReport(reportText)
+            const { rows: hiddenGrades, rest } = extractHiddenGrades(reportText)
+            const { parsedClasses: gradeReportClasses, creditedSubjects } = parseGradeReport(rest)
+            const parsedClasses = mergeHiddenGrades(gradeReportClasses, hiddenGrades, user.classOf)
+            const hiddenGradesOnly = hiddenGrades.length > 0 && gradeReportClasses.length === 0 && creditedSubjects.length === 0
 
             // Match the parsed classes against the MongoDB collection
             const matchedClasses = []
@@ -526,7 +530,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
                             partial: true,
                             display: false,
                             firstYear: cls.freshman,
-                            droppedClass: cls.grade == 'DR'
+                            droppedClass: cls.grade == 'DR',
+                            ...(hiddenGradesOnly ? { hidden: true } : {})
                         }
 
                         partialReviews.push(partialReview)
@@ -547,7 +552,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
                 )
             }
 
-            return res.status(200).json({ success: true, data: { matchedClasses, partialReviews, creditedSubjects, unmatchedClasses } })
+            return res.status(200).json({ success: true, data: { matchedClasses, partialReviews, creditedSubjects, unmatchedClasses, hiddenGradesOnly } })
         } catch (error) {
             console.error('Grade report upload error:', error)
             return res.status(500).json({ success: false, message: error.toString() })
