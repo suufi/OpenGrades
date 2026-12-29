@@ -29,7 +29,7 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
   const limit = Math.min(parseInt(req.query.limit as string) || 20, 100)
   const skip = (page - 1) * limit
 
-  const filter = { status: 'sent', category: { $in: enabledCategories } }
+  const filter = { status: 'sent' as const, category: { $in: enabledCategories } }
 
   const [notifications, total] = await Promise.all([
     ScheduledNotification.find(filter)

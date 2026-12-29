@@ -54,7 +54,7 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       const updated = await User.findOneAndUpdate(
         { email },
         { $set: updates },
-        { new: true }
+        { returnDocument: 'after' }
       ).select('notificationPreferences').lean()
 
       const prefs = updated?.notificationPreferences || DEFAULT_PREFERENCES

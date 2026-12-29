@@ -24,7 +24,8 @@ const AuditLogSchema = new mongoose.Schema<IAuditLog>({
       'VerifyPlatform',
       'DeanonymizeReview',
       'PreserveAlumni',
-      'PrivacySettingsUpdate'
+      'PrivacySettingsUpdate',
+      'ResolveTwinClasses'
     ],
     type: String
   },

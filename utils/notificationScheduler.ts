@@ -34,7 +34,7 @@ export async function processDueNotifications(now: Date = new Date()): Promise<v
     const claimed = await ScheduledNotification.findOneAndUpdate(
       { status: 'pending', scheduledAt: { $ne: null, $lte: now } },
       { $set: { status: 'sending', claimedAt: new Date() } },
-      { sort: { scheduledAt: 1 }, new: true }
+      { sort: { scheduledAt: 1 }, returnDocument: 'after' }
     ).lean()
 
     if (!claimed) break

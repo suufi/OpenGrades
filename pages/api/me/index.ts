@@ -7,6 +7,7 @@ import { KARMA_GRADE_REPORT } from '@/utils/karmaConstants'
 import { planPartialReviews } from '@/utils/partialReviews'
 import { queueWelcomeEmail } from '@/utils/sendWelcomeEmail'
 import mongoose from 'mongoose'
+import type { IClassReview } from '@/types'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { z } from 'zod'
 import User from '../../../models/User'
@@ -122,7 +123,7 @@ async function handler(
           const newUser = await User.findOneAndUpdate(
             { email, trustLevel: { $not: { $gte: 1 } } },
             { $set: { trustLevel: 1 } },
-            { new: true }
+            { returnDocument: 'after' }
           ).lean()
           if (newUser) await queueWelcomeEmail({ ...newUser, _id: String(newUser._id) })
 
@@ -141,7 +142,7 @@ async function handler(
               display: false,
               partial: true,
             }))
-            await ClassReview.create(reviewsToMake)
+            await ClassReview.create(reviewsToMake as unknown as Partial<IClassReview>[])
 
             if (reviewsToMake.length > 0) {
               await User.updateOne({ email }, { lastGradeReportUpload: new Date() })

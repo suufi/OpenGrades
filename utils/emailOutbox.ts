@@ -35,7 +35,7 @@ export async function processOutbox(now: Date = new Date()): Promise<void> {
         const email = await OutboundEmail.findOneAndUpdate(
             { ...allowed, status: 'pending', nextAttemptAt: { $lte: now } },
             { $set: { status: 'sending', claimedAt: now }, $inc: { attempts: 1 } },
-            { sort: { nextAttemptAt: 1 }, new: true }
+            { sort: { nextAttemptAt: 1 }, returnDocument: 'after' }
         ).lean()
         if (!email) return
 

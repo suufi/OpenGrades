@@ -1,10 +1,12 @@
+import type { QueryFilter } from 'mongoose'
+import { AuditLogType } from '@/types'
 import mongoConnection from '@/utils/mongoConnection'
 import { withApiLogger } from '@/utils/apiLogger'
 import { NextApiRequest, NextApiResponse } from 'next'
 import { getUserFromRequest } from '@/utils/authMiddleware'
 import User from '@/models/User'
 import AuditLog from '@/models/AuditLog'
-import CourseEmbedding from '@/models/CourseEmbedding'
+import CourseEmbedding, { type ICourseEmbedding } from '@/models/CourseEmbedding'
 import ClassReview from '@/models/ClassReview'
 import { hasRecentGradeReport } from '@/utils/hasRecentGradeReport'
 
@@ -87,7 +89,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         if (changes.length > 0) {
             await AuditLog.create({
                 actor: user._id,
-                type: 'PrivacySettingsUpdate',
+                type: AuditLogType.PrivacySettingsUpdate,
                 description: `Privacy settings updated: ${changes.join(', ')}`
             })
 
@@ -108,7 +110,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
                     const deleteResult = await CourseEmbedding.deleteMany({
                         class: { $in: userReviews },
                         embeddingType: 'reviews'
-                    })
+                    } as unknown as QueryFilter<ICourseEmbedding>)
 
                     console.log(`Deleted ${deleteResult.deletedCount} review embeddings for regeneration`)
 

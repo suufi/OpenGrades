@@ -192,7 +192,7 @@ async function handler (
                 const updateResult = await User.findOneAndUpdate(
                     { email },
                     { $set: { programTerms: finalProgramTerms } },
-                    { new: true }
+                    { returnDocument: 'after' }
                 )
 
 

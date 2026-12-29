@@ -3,6 +3,7 @@
  */
 import { Types } from 'mongoose'
 
+import { AuditLogType } from '../types'
 import AuditLog from '../models/AuditLog'
 import Class from '../models/Class'
 import ClassReview from '../models/ClassReview'
@@ -93,7 +94,7 @@ export async function resolveSafeTwins(actorId?: string): Promise<ResolveSafeTwi
         if (actorId) {
             await AuditLog.create({
                 actor: actorId,
-                type: 'ResolveTwinClasses',
+                type: AuditLogType.ResolveTwinClasses,
                 description: `Auto-hid ${toHide.length} duplicate class doc(s): ${hiddenSubjects.slice(0, 20).join(', ')}${hiddenSubjects.length > 20 ? ', ...' : ''}`,
             })
         }

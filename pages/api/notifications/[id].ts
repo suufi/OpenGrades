@@ -29,7 +29,7 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       const cancelled = await ScheduledNotification.findOneAndUpdate(
         { _id: id, status: 'pending' },
         { $set: { status: 'cancelled' } },
-        { new: true }
+        { returnDocument: 'after' }
       )
 
       if (!cancelled) {

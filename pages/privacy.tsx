@@ -108,15 +108,15 @@ const PrivacyPolicyPage: NextPage = () => {
             <List mb="lg">
                 <List.Item>
                     <strong>Embeddings:</strong> Your review text may be converted to numerical vectors for semantic search.
-                    Public MIT course-catalog embeddings may use an external provider (OpenAI). Private user-contributed text (reviews and uploaded content) stays on self-hosted infrastructure.
+                    Public MIT course-catalog embeddings may use an external provider (OpenAI). Reviews and uploaded files only go to AI that SIPB runs on its own servers. If someone searches with their own Parley key, that model doesn't get them.
                 </List.Item>
                 <List.Item>
-                    <strong>Opt-out:</strong> You can enable <code>aiEmbeddingOptOut</code> in your settings. If enabled,
-                    your reviews won't be used in AI-powered search results.
+                    <strong>Opt-out:</strong> Turn off "Allow my reviews in AI recommendations" in Settings, and
+                    your reviews won't be used in AI search or recommendations.
                 </List.Item>
                 <List.Item>
                     <strong>Q&A emails:</strong> You may receive emails when someone has a question about a class you've taken.
-                    You can opt out via <code>qaEmailOptOut</code> in settings.
+                    You can turn these off in Settings.
                 </List.Item>
             </List>
 

@@ -412,7 +412,7 @@ function useEditProfileModal() {
             { value: 'First Gen', label: 'First Generation' },
             { value: 'Low Income', label: 'Low Income' },
             { value: 'International', label: 'International' },
-            { value: 'BIL', label: 'Black, Native American/Indigenous, or Latino' },
+            { value: 'BIL', label: 'Black, Indigenous, or Latino' },
           ]}
         />
 
@@ -449,7 +449,7 @@ function useEditProfileModal() {
           <div>
             <Switch
               label="Allow my reviews in AI recommendations"
-              description="Your reviews help train our recommendation system running on MIT SIPB servers. All AI processing is local—no external services. Only class comments and review metadata (first year, retaking, dropped status) are used. No identifiable information is shared."
+              description="Your comments, ratings and hours help with search and recommendations. SIPB runs the AI on its own servers, and your name isn't included."
               checked={!userProfile?.aiEmbeddingOptOut}
               onChange={(event) => {
                 setUserProfile({ ...userProfile, aiEmbeddingOptOut: !event.currentTarget.checked } as IUser)
@@ -478,7 +478,7 @@ function useEditProfileModal() {
               }}
             />
             <Text size="xs" c="dimmed" mt={4}>
-              Learn more about our <a href="/about" style={{ color: 'inherit' }}>AI and privacy practices</a>. You must enable this to use AI features.
+              Learn more about our <a href="/privacy" style={{ color: 'inherit' }}>AI and privacy practices</a>. You must enable this to use AI features.
             </Text>
           </div>
 

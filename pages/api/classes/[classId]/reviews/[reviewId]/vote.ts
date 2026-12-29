@@ -6,7 +6,8 @@ import mongoConnection from '@/utils/mongoConnection'
 import { addKarma } from '@/utils/karma'
 import { KARMA_UPVOTE_RECEIVED } from '@/utils/karmaConstants'
 import type { NextApiRequest, NextApiResponse } from 'next'
-import mongoose from 'mongoose'
+import mongoose, { type QueryFilter } from 'mongoose'
+import type { IReviewVote } from '@/types'
 
 type Data = {
     success: boolean
@@ -30,7 +31,7 @@ async function handler (req: NextApiRequest, res: NextApiResponse<Data>) {
 
                 const reviewId = req.query.reviewId as string
                 // Check if the user has already voted on this review
-                const existingVote = await ReviewVote.findOne({ user: user._id, classReview: reviewId })
+                const existingVote = await ReviewVote.findOne({ user: user._id, classReview: reviewId } as unknown as QueryFilter<IReviewVote>)
 
                 // Fetch only the author of the ClassReview to avoid fetching the entire document
                 const classReview = await ClassReview.findById(reviewId).select('author').lean()

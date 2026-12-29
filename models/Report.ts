@@ -30,10 +30,9 @@ const ReportScheme = new mongoose.Schema({
     }
 }, { timestamps: true })
 
-ReportScheme.pre('validate', function (next) {
+ReportScheme.pre('validate', function () {
     if ((this.classReview && this.contentSubmission) || (!this.classReview && !this.contentSubmission))
-        return next(new Error("At least and only one field (classReview, contentSubmission) should be populated"))
-    next()
+        throw new Error("At least and only one field (classReview, contentSubmission) should be populated")
 })
 
 export default (mongoose.models.Report as Model<IReport> || mongoose.model<IReport>('Report', ReportScheme))

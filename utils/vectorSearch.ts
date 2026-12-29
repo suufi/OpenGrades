@@ -1,6 +1,7 @@
 import CourseEmbedding from '@/models/CourseEmbedding'
 import Class from '@/models/Class'
 import ClassReview from '@/models/ClassReview'
+import type { QueryFilter } from 'mongoose'
 import { IClass, IClassReview } from '@/types'
 import { extractMitCourseNumbers, normalizeCourseNumber } from './courseNumbers'
 import { generateQueryEmbedding } from './ollama'
@@ -692,7 +693,7 @@ export async function vectorSearch(
     const topResults = scored.slice(0, limit * 2)
 
     const classIds = topResults.map(r => r.class)
-    const classes = await Class.find({ _id: { $in: classIds } }).lean()
+    const classes = await Class.find({ _id: { $in: classIds } } as unknown as QueryFilter<IClass>).lean()
 
     const results: SearchResult[] = []
 

@@ -5,7 +5,7 @@ import ClassReview from '../../../models/ClassReview'
 import mongoConnection from '../../../utils/mongoConnection'
 
 import { z } from 'zod'
-import { TimeRange } from '../../../types'
+import { AuditLogType, TimeRange } from '../../../types'
 
 import { getUserFromRequest } from '@/utils/authMiddleware'
 import { withApiLogger } from '@/utils/apiLogger'
@@ -92,7 +92,7 @@ async function handler (
 
         await AuditLog.create({
           actor: author._id,
-          type: 'AddReview',
+          type: AuditLogType.AddReview,
           description: `Posting a review for ${data.class}`
         })
 

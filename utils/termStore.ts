@@ -1,3 +1,5 @@
+import type { QueryFilter } from 'mongoose'
+import type { IClass } from '@/types'
 import AutomationRun from '@/models/AutomationRun'
 import Class from '@/models/Class'
 import TermOpening from '@/models/TermOpening'
@@ -86,7 +88,7 @@ export const mongoTermStore: TermStore = {
     async openPending(term, by) {
         const record = await TermOpening.findById(term).select('pendingClassIds').lean()
         const ids = record?.pendingClassIds ?? []
-        const { modifiedCount } = await Class.updateMany({ _id: { $in: ids } }, { $set: { reviewable: true } })
+        const { modifiedCount } = await Class.updateMany({ _id: { $in: ids } } as unknown as QueryFilter<IClass>, { $set: { reviewable: true } })
         await TermOpening.updateOne(
             { _id: term },
             {
@@ -101,7 +103,7 @@ export const mongoTermStore: TermStore = {
     async closeOpened(term) {
         const record = await TermOpening.findById(term).select('openedClassIds pendingClassIds').lean()
         const ids = [...(record?.openedClassIds ?? []), ...(record?.pendingClassIds ?? [])]
-        const { modifiedCount } = await Class.updateMany({ _id: { $in: ids } }, { $set: { reviewable: false } })
+        const { modifiedCount } = await Class.updateMany({ _id: { $in: ids } } as unknown as QueryFilter<IClass>, { $set: { reviewable: false } })
         await TermOpening.updateOne({ _id: term }, { $pullAll: { openedClassIds: ids, pendingClassIds: ids } })
         return modifiedCount
     },

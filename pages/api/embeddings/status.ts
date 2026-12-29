@@ -1,3 +1,5 @@
+import type { QueryFilter } from 'mongoose'
+import type { IClass } from '@/types'
 import mongoConnection from '@/utils/mongoConnection'
 import { withApiLogger } from '@/utils/apiLogger'
 import { NextApiRequest, NextApiResponse } from 'next'
@@ -85,7 +87,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         const reviewTotal = await Class.countDocuments({
             offered: true,
             _id: { $in: classesWithReviews }
-        })
+        } as unknown as QueryFilter<IClass>)
         const reviewEmbedded = await CourseEmbedding.countDocuments({
             embeddingType: 'reviews',
             scope: 'private',

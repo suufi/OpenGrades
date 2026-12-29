@@ -66,6 +66,9 @@ export enum TimeRange {
     '18-20 hours' = '18-20 hours',
     '21-23 hours' = '21-23 hours',
     '24-26 hours' = '24-26 hours',
+    '27-29 hours' = '27-29 hours',
+    '30-32 hours' = '30-32 hours',
+    '33-36 hours' = '33-36 hours',
     '37-40 hours' = '37-40 hours',
     'Unknown' = 'Unknown'
 }
@@ -271,7 +274,9 @@ export enum AuditLogType {
     JoinPlatform = 'JoinPlatform',
     VerifyPlatform = 'VerifyPlatform',
     DeanonymizeReview = 'DeanonymizeReview',
-    PreserveAlumni = 'PreserveAlumni'
+    PreserveAlumni = 'PreserveAlumni',
+    PrivacySettingsUpdate = 'PrivacySettingsUpdate',
+    ResolveTwinClasses = 'ResolveTwinClasses'
 }
 
 export interface IAuditLog {

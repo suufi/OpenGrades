@@ -8,6 +8,7 @@ import type {
 } from "next"
 import { getServerSession, Profile } from "next-auth"
 import AuditLog from '@/models/AuditLog'
+import { AuditLogType } from '@/types'
 import { isDemoAccountEmail } from '@/utils/demoAccount'
 import type { NextAuthOptions } from "next-auth"
 
@@ -186,7 +187,7 @@ export const config = {
                             await AuditLog.create({
                                 actor: existingUser._id,
                                 description: `Preserved ${existingAffiliation || 'prior'} status and course affiliations for ${existingUser.kerb} despite API reporting "affiliate"`,
-                                type: 'PreserveAlumni'
+                                type: AuditLogType.PreserveAlumni
                             })
                         }
 

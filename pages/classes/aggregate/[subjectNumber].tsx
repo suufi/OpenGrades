@@ -4,6 +4,7 @@ import ClassReview from '@/models/ClassReview'
 import { IClass, IClassReview, TimeRange } from '@/types'
 import mongoConnection from '@/utils/mongoConnection'
 import { hasRecentGradeReport } from '@/utils/hasRecentGradeReport'
+import { listedReviewsFilter } from '@/utils/reviewFilters'
 import { Accordion, Avatar, Badge, Box, Button, Card, Center, Container, Divider, Flex, Grid, Group, Paper, RingProgress, Space, Stack, Switch, Text, Title, Tooltip, UnstyledButton } from '@mantine/core'
 import { GetServerSideProps, InferGetServerSidePropsType, NextPage } from 'next'
 import { getServerSession, Session } from 'next-auth'
@@ -54,6 +55,9 @@ const HOURS_MIDPOINTS: Record<string, number> = {
     '18-20 hours': 19,
     '21-23 hours': 22,
     '24-26 hours': 25,
+    '27-29 hours': 28,
+    '30-32 hours': 31,
+    '33-36 hours': 34.5,
     '37-40 hours': 38.5
 }
 
@@ -124,6 +128,9 @@ function ClassReviewComment({ classReview,
             [TimeRange['18-20 hours']]: { label: 'Heavy', color: 'orange', midpoint: 19 },
             [TimeRange['21-23 hours']]: { label: 'Very Heavy', color: 'red', midpoint: 22 },
             [TimeRange['24-26 hours']]: { label: 'Very Heavy', color: 'red', midpoint: 25 },
+            [TimeRange['27-29 hours']]: { label: 'Very Heavy', color: 'red', midpoint: 28 },
+            [TimeRange['30-32 hours']]: { label: 'Very Heavy', color: 'red', midpoint: 31 },
+            [TimeRange['33-36 hours']]: { label: 'Very Heavy', color: 'red', midpoint: 34.5 },
             [TimeRange['37-40 hours']]: { label: 'Very Heavy', color: 'red', midpoint: 38.5 }
         }
         const info = rangeMap[timeRange]
@@ -767,10 +774,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     // aggregate reviews with # of upvotes and downvotes
     const reviews = await ClassReview.aggregate([
         {
-            $match: {
-                class: { $in: classIds },
-                partial: false
-            }
+            $match: listedReviewsFilter(classIds)
         },
         {
             $lookup: {

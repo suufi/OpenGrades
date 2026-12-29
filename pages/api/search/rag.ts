@@ -7,7 +7,8 @@ import { chatCompletionWithProvider, checkOllamaHealth } from '@/utils/ollama'
 import { generateOptimizedQuery } from '@/utils/queryGenerator'
 import User from '@/models/User'
 import { ICourseOption } from '@/types'
-import { hasRecentGradeReport, hasEnoughReviewsForAI } from '@/utils/hasRecentGradeReport'
+import { hasRecentGradeReport } from '@/utils/hasRecentGradeReport'
+import { hasEnoughReviewsForAI } from '@/utils/hasEnoughReviewsForAI'
 import { isDemoAccountEmail } from '@/utils/demoAccount'
 import { userCanIncludeHarvardCourses } from '@/utils/userHarvardPreference'
 import { resolveThinkingParts, stripThinkingTags } from '@/utils/llmThinking'
@@ -339,7 +340,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
             })}\n\n`)
         }
 
-        const selectionContextString = buildSelectionContext(finalContext.classes, searchQuery)
+        const selectionContextString = buildSelectionContext(finalContext.classes, searchQuery, chatProvider === 'ollama')
 
         const takenClassesString = userTakenClasses.length > 0
             ? userTakenClasses.map((c: any) => `${c.subjectNumber} ${c.subjectTitle}`).join(', ')
@@ -1113,7 +1114,8 @@ function buildLogisticsLine(course: any): string {
     ].filter(Boolean).join(' · ')
 }
 
-function buildSelectionContext(classes: Array<any>, query: string): string {
+/** Excerpts of student reviews and uploads are included only when `includePrivate` is set. */
+function buildSelectionContext(classes: Array<any>, query: string, includePrivate: boolean): string {
     if (!classes || classes.length === 0) return ''
 
     const lines: string[] = []
@@ -1124,7 +1126,7 @@ function buildSelectionContext(classes: Array<any>, query: string): string {
             .replace(/\s+/g, ' ')
             .trim()
         const publicEvidence = (course.publicEvidence || '').replace(/\s+/g, ' ').trim()
-        const privateEvidence = Array.isArray(course.privateEvidence)
+        const privateEvidence = includePrivate && Array.isArray(course.privateEvidence)
             ? course.privateEvidence.map((e: string) => (e || '').replace(/\s+/g, ' ').trim()).filter(Boolean)
             : []
         const prereqReadiness =

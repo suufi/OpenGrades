@@ -12,6 +12,7 @@ import User from '@/models/User'
 import { addKarma } from '@/utils/karma'
 import { KARMA_GRADE_REPORT } from '@/utils/karmaConstants'
 import mongoose from 'mongoose'
+import type { IClassReview } from '@/types'
 
 async function handler(
     req: NextApiRequest,
@@ -65,7 +66,7 @@ async function handler(
                             partial: true,
                             ...(isDemoAuthor ? { demo: true } : {})
                         }))
-                        await ClassReview.create(reviewsToMake)
+                        await ClassReview.create(reviewsToMake as unknown as Partial<IClassReview>[])
 
                         if (reviewsToMake.length > 0) {
                             await addKarma(user._id, KARMA_GRADE_REPORT, 'Uploaded grade report')

@@ -11,8 +11,8 @@ import {
 import { isMitGradeReportSubjectNumber, matchMitGradeReportSubjectLinePrefix } from '@/utils/courseNumbers'
 import type { UnmatchedGradeReportClass } from '@/utils/gradeReportSummary'
 import { extractHiddenGrades, mergeHiddenGrades } from '@/utils/hiddenGrades'
+import { takeUploadedFile } from '@/utils/uploadedFile'
 import formidable from 'formidable'
-import fs from 'fs'
 
 const parseGradeReport = (gradeReport) => {
     // Normalize all input formatting issues
@@ -441,13 +441,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
 
                 withPartialReviews = fields.withPartialReviews?.[0] === 'true' || fields.withPartialReviews === 'true'
 
-                const file = Array.isArray(files.file) ? files.file[0] : files.file
-                if (!file) {
+                const upload = takeUploadedFile(files, 'file')
+                if (!upload) {
                     return res.status(400).json({ success: false, message: 'No file uploaded.' })
                 }
 
-                const originalName = (file.originalFilename || '').toLowerCase()
-                const fileBuffer = fs.readFileSync(file.filepath)
+                const originalName = upload.name.toLowerCase()
+                const fileBuffer = upload.buffer
 
                 if (originalName.endsWith('.webarchive')) {
                     reportText = await parseWebarchive(fileBuffer)
@@ -468,9 +468,6 @@ async function handler(req: NextApiRequest, res: NextApiResponse<Data>) {
                         }
                     }
                 }
-
-                // Clean up temp file
-                try { fs.unlinkSync(file.filepath) } catch { }
 
             } else {
                 // Original JSON body path (web app sends text)

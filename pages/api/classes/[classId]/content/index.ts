@@ -8,9 +8,11 @@ import { withApiLogger } from '@/utils/apiLogger'
 import { addKarma } from '@/utils/karma'
 import { KARMA_CONTENT_UPLOAD } from '@/utils/karmaConstants'
 import { getUserFromRequest } from '@/utils/authMiddleware'
+import { deleteUploadedFiles } from '@/utils/uploadedFile'
 import formidable from 'formidable'
 import * as Minio from 'minio'
 import mongoose from 'mongoose'
+import { AuditLogType } from '@/types'
 import path from 'path'
 import { v4 as uuidv4 } from 'uuid'
 import z from 'zod'
@@ -55,6 +57,7 @@ async function handler(
       }
       return res.status(200).json({ success: true, data: {} })
     case 'POST':
+      let uploads: formidable.Files = {}
       try {
         if (!user || user.trustLevel < 1) {
           return res.status(403).json({ success: false, message: 'You\'re not allowed to do that.' })
@@ -74,6 +77,7 @@ async function handler(
           })
         })
 
+        uploads = parsed.files
         const { contentTitle, type } = parsed.fields
         const file = parsed.files.file[0]
 
@@ -112,7 +116,7 @@ async function handler(
         })
 
         await AuditLog.create({
-          type: 'SubmitContent',
+          type: AuditLogType.SubmitContent,
           actor: user._id,
           description: `User ${user.kerb} (${user._id}) submitted ${type[0]} for class ${classDoc.subjectNumber} (${classDoc._id})`,
         })
@@ -139,6 +143,8 @@ async function handler(
           return res.status(400).json({ success: false, message: error.message || error.toString() })
         }
         return res.status(500).json({ success: false, message: 'An unexpected error occurred.' })
+      } finally {
+        deleteUploadedFiles(uploads)
       }
     case 'PUT':
       try {

@@ -2,6 +2,7 @@ import Class from '@/models/Class'
 import ClassReview from '@/models/ClassReview'
 import CourseOption from '@/models/CourseOption'
 import User from '@/models/User'
+import type { QueryFilter } from 'mongoose'
 import { IClass, ICourseOption } from '@/types'
 
 export type OfCourseClassEntry = {
@@ -40,7 +41,7 @@ export const getYearLabel = (classOf: number, academicYear: number): string | nu
  */
 export async function buildOfCourseData(): Promise<OfCourseOptionData[]> {
     const reviewedClassIds = await ClassReview.distinct('class')
-    const allClasses = await Class.find({ _id: { $in: reviewedClassIds } })
+    const allClasses = await Class.find({ _id: { $in: reviewedClassIds } } as unknown as QueryFilter<IClass>)
         .select('subjectNumber aliases subjectTitle')
     const subjectToCanonical = new Map<string, string>()
     const subjectTitleMap = new Map<string, string>()

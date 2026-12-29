@@ -7,6 +7,8 @@ import { z } from 'zod'
 import { getUserFromRequest } from '@/utils/authMiddleware'
 import { withApiLogger } from '@/utils/apiLogger'
 import { isDemoAccountEmail } from '@/utils/demoAccount'
+import { hasEnoughGrades } from '@/utils/gradeVisibility'
+import { reportedGradesFilter } from '@/utils/reviewFilters'
 
 import AuditLog from '@/models/AuditLog'
 import Class from '@/models/Class'
@@ -16,8 +18,8 @@ import User from '@/models/User'
 import { addKarma } from '@/utils/karma'
 import { KARMA_REVIEW_FULL } from '@/utils/karmaConstants'
 
-import mongoose, { Types } from 'mongoose'
-import { IClass, IClassReview } from '@/types'
+import mongoose, { Types, type QueryFilter } from 'mongoose'
+import { AuditLogType, IClass, IClassReview } from '@/types'
 
 type Data = {
   success: boolean,
@@ -35,6 +37,9 @@ enum TimeRange {
   '18-20 hours' = '18-20 hours',
   '21-23 hours' = '21-23 hours',
   '24-26 hours' = '24-26 hours',
+  '27-29 hours' = '27-29 hours',
+  '30-32 hours' = '30-32 hours',
+  '33-36 hours' = '33-36 hours',
   '37-40 hours' = '37-40 hours'
 }
 
@@ -55,7 +60,7 @@ async function handler(
 
         let classId = req.query.classId as Types.ObjectId | string
         if (!mongoose.Types.ObjectId.isValid(classId)) {
-          const cls = await Class.findOne({ subjectNumber: classId }).select('_id')
+          const cls = await Class.findOne({ subjectNumber: classId as string }).select('_id')
           if (!cls) {
             return res.status(404).json({ success: false, message: 'Class not found' })
           }
@@ -107,10 +112,13 @@ async function handler(
           }
         })
 
-        // Extract grades separately (for grade distribution chart)
-        const grades = reviews
+        // Fetch grades separately (for grade distribution chart)
+        const gradedReviews = await ClassReview.find(reportedGradesFilter(classId, voterId)).select('letterGrade numericGrade').lean()
+        const reportedGrades = gradedReviews
           .filter((r) => r.letterGrade)
           .map((r) => ({ letterGrade: r.letterGrade, numericGrade: r.numericGrade }))
+        const gradeCount = reportedGrades.length
+        const grades = hasEnoughGrades(gradeCount, user.trustLevel) ? reportedGrades : []
 
         // Shuffle grades
         for (let i = grades.length - 1; i > 0; i--) {
@@ -141,7 +149,7 @@ async function handler(
           [reviews[i], reviews[j]] = [reviews[j], reviews[i]]
         }
 
-        return res.status(200).json({ success: true, data: { reviews, grades } })
+        return res.status(200).json({ success: true, data: { reviews, grades, gradeCount } })
       } catch (error: unknown) {
         if (error instanceof Error) {
           return res.status(400).json({ success: false, message: error.toString() })
@@ -164,7 +172,7 @@ async function handler(
         }
         const classIdObj = new mongoose.Types.ObjectId(classIdParam)
 
-        const reviewedClass = await Class.findOne({ _id: classIdObj }).lean()
+        const reviewedClass = await Class.findOne({ _id: classIdObj } as unknown as QueryFilter<IClass>).lean()
         if (!reviewedClass) {
           return res.status(404).json({ success: false, message: 'Class does not exist.' })
         }
@@ -221,7 +229,7 @@ async function handler(
 
         await AuditLog.create({
           actor: author._id,
-          type: 'AddReview',
+          type: AuditLogType.AddReview,
           description: `Posting a review for ${classIdParam}`
         })
 
@@ -297,7 +305,7 @@ async function handler(
         await ClassReview.updateOne({ class: req.query.classId, author: author._id }, changes)
         await AuditLog.create({
           actor: author._id,
-          type: 'EditReview',
+          type: AuditLogType.EditReview,
           description: existingReview.partial ? `Editing a partial review for ${req.query.classId}` : `Editing a review for ${req.query.classId}`
         })
 

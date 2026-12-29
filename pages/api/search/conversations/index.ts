@@ -57,7 +57,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
             const conversation = await AISearchConversation.findOneAndUpdate(
                 { _id: id, user: user._id },
                 { $set: { title } },
-                { new: true }
+                { returnDocument: 'after' }
             )
             if (!conversation) {
                 return res.status(404).json({ success: false, message: 'Conversation not found' })

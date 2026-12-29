@@ -74,7 +74,7 @@ async function handler(
         const updated = await Class.findByIdAndUpdate(
           classId,
           { $set: update, ...(edited.length > 0 && { $addToSet: { manualFields: { $each: edited } } }) },
-          { new: true, runValidators: true }
+          { returnDocument: 'after', runValidators: true }
         ).lean()
         if (!updated) {
           return res.status(404).json({ success: false, message: 'Class not found' })

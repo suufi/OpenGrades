@@ -1,7 +1,8 @@
 import { IClass } from '@/types'
 import mongoConnection from '@/utils/mongoConnection'
 import User from '@/models/User'
-import { hasRecentGradeReport, hasEnoughReviewsForAI } from '@/utils/hasRecentGradeReport'
+import { hasRecentGradeReport } from '@/utils/hasRecentGradeReport'
+import { hasEnoughReviewsForAI } from '@/utils/hasEnoughReviewsForAI'
 import {
     Badge,
     Card,

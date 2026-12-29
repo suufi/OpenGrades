@@ -1,4 +1,4 @@
-import mongoose from 'mongoose'
+import mongoose, { type QueryFilter } from 'mongoose'
 import Class from '@/models/Class'
 import ClassReview from '@/models/ClassReview'
 import mongoConnection from '@/utils/mongoConnection'
@@ -6,7 +6,8 @@ import { withApiLogger } from '@/utils/apiLogger'
 import { NextApiRequest, NextApiResponse } from 'next'
 import { getUserFromRequest } from '@/utils/authMiddleware'
 import User from '@/models/User'
-import { hasRecentGradeReport, hasEnoughReviewsForAI } from '@/utils/hasRecentGradeReport'
+import { hasRecentGradeReport } from '@/utils/hasRecentGradeReport'
+import { hasEnoughReviewsForAI } from '@/utils/hasEnoughReviewsForAI'
 import { isDemoAccountEmail } from '@/utils/demoAccount'
 import { getClassesPageStats } from '@/utils/plausible'
 import { IClass } from '@/types'
@@ -226,7 +227,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       const classDocs = await Class.find({
         _id: { $in: classIdStats.map((s) => new mongoose.Types.ObjectId(s.classId!)) },
         offered: true
-      })
+      } as unknown as QueryFilter<IClass>)
         .select('subjectNumber')
         .lean()
       const classIdToSubject = new Map<string, string>()

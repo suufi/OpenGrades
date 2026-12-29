@@ -106,8 +106,8 @@ export function createOpenGradesApi(client: ApiClient) {
       return res.data
     },
 
-    async getClassReviews(classId: string): Promise<{ reviews: ClassReview[]; grades: { letterGrade: string; numericGrade?: number }[] }> {
-      const res = await requestJson<{ reviews: ClassReview[]; grades: { letterGrade: string; numericGrade?: number }[] }>(
+    async getClassReviews(classId: string): Promise<{ reviews: ClassReview[]; grades: { letterGrade: string; numericGrade?: number }[]; gradeCount?: number }> {
+      const res = await requestJson<{ reviews: ClassReview[]; grades: { letterGrade: string; numericGrade?: number }[]; gradeCount?: number }>(
         `/api/classes/${classId}/reviews`
       )
       return res.data ?? { reviews: [], grades: [] }

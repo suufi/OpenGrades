@@ -448,13 +448,14 @@ function LockdownModule({ academicYears }: { academicYears: string[] }) {
                     required
                   />
                   <Select
-                    label="Allow my reviews in AI embeddings/recommendations?"
+                    label="Use my reviews for AI search and recommendations?"
+                    description="SIPB runs the AI on its own servers. Your reviews don't go to OpenAI, Google, etc."
                     placeholder="Please select an option"
                     value={aiEmbeddingOptIn === null ? null : aiEmbeddingOptIn ? 'yes' : 'no'}
                     onChange={(value) => setAiEmbeddingOptIn(value === 'yes' ? true : value === 'no' ? false : null)}
                     data={[
-                      { value: 'yes', label: 'Yes, include my reviews for AI features' },
-                      { value: 'no', label: 'No, opt me out of AI embeddings' }
+                      { value: 'yes', label: 'Yes, include my reviews' },
+                      { value: 'no', label: 'No, leave my reviews out' }
                     ]}
                     required
                   />

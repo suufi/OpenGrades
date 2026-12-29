@@ -38,7 +38,7 @@ async function handler(req: AuthenticatedRequest, res: NextApiResponse) {
       await PushToken.findOneAndUpdate(
         { token },
         { user: userId, token, platform },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       )
 
       return res.status(200).json({ success: true, message: 'Push token registered.' })

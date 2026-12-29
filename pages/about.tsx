@@ -3,7 +3,7 @@ import Class from "@/models/Class"
 import ClassReview from "@/models/ClassReview"
 import FAQ from "@/models/FAQ"
 import User from "@/models/User"
-import { IFAQ, IUser } from "@/types"
+import { IFAQ, IUser, SupportStatus } from "@/types"
 import mongoConnection from "@/utils/mongoConnection"
 import { Accordion, Avatar, Container, Divider, Grid, NumberFormatter, Skeleton, Space, Stack, Text, Title } from "@mantine/core"
 import { GetServerSideProps, InferGetServerSidePropsType, NextPage } from "next"
@@ -180,7 +180,7 @@ export const getServerSideProps: GetServerSideProps<ServerSideProps> = async (co
     const userCount = await User.countDocuments()
 
     const maintainersData = await User.find({
-        supportStatus: 'Maintainer',
+        supportStatus: SupportStatus.Maintainer,
     }).select('kerb classOf avatar name').lean()
 
     const maintainers = maintainersData.map((maintainer) => {
@@ -193,7 +193,7 @@ export const getServerSideProps: GetServerSideProps<ServerSideProps> = async (co
     })
 
     const supportersData = await User.find({
-        supportStatus: 'Supporter',
+        supportStatus: SupportStatus.Supporter,
     }).select('kerb classOf avatar name').lean()
 
     const supporters = supportersData.map((supporter) => {

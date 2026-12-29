@@ -2,7 +2,7 @@
 import Class from '@/models/Class'
 import ClassReview from '@/models/ClassReview'
 import User from '@/models/User'
-import { IClass } from '@/types'
+import { AuditLogType, IClass } from '@/types'
 import mongoConnection from '@/utils/mongoConnection'
 import type { NextApiRequest, NextApiResponse } from 'next'
 
@@ -546,7 +546,7 @@ async function handler(
 
         await AuditLog.create({
           actor: user._id,
-          type: 'FetchDepartment',
+          type: AuditLogType.FetchDepartment,
           description: `Fetched ${body.selectedDepartments.join(', ')} departments for ${body.term} that are ${body.reviewable ? 'reviewable' : 'not reviewable'}.`
         })
 

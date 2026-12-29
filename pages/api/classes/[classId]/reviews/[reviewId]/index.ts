@@ -9,7 +9,8 @@ import { getUserFromRequest } from '@/utils/authMiddleware'
 import { withApiLogger } from '@/utils/apiLogger'
 
 import z from 'zod'
-import { IClassReview } from '@/types'
+import type { QueryFilter } from 'mongoose'
+import { IClassReview, IReviewVote } from '@/types'
 
 type Data = {
     success: boolean,
@@ -39,8 +40,8 @@ async function handler (
 
                 const review = await ClassReview.findById(req.query.reviewId).populate(['class', 'author']).lean()
 
-                const upvotes = await ReviewVote.countDocuments({ classReview: review._id, vote: 1 })
-                const downvotes = await ReviewVote.countDocuments({ classReview: review._id, vote: -1 })
+                const upvotes = await ReviewVote.countDocuments({ classReview: review._id, vote: 1 } as unknown as QueryFilter<IReviewVote>)
+                const downvotes = await ReviewVote.countDocuments({ classReview: review._id, vote: -1 } as unknown as QueryFilter<IReviewVote>)
 
                 return res.status(200).json({ success: true, data: { ...review, upvotes, downvotes } })
 

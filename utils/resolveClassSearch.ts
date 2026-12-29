@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 import type { Client } from '@elastic/elasticsearch'
-import type { Model } from 'mongoose'
+import type { Model, QueryFilter } from 'mongoose'
 import type { IClass } from '@/types'
 import type { ParsedSearchQuery, SearchField } from '@opengrades/api-client'
 import { getInstitutionScope, type Institution } from './institutionFilters'
@@ -147,7 +147,7 @@ export async function resolveClassSearchIds(
     const mitMatches = await Class.find({
       _id: { $in: classIds },
       institution: 'mit',
-    }).select('_id').lean()
+    } as unknown as QueryFilter<IClass>).select('_id').lean()
 
     return {
       classIds: mitMatches.map((course) => new mongoose.Types.ObjectId(String(course._id))),
