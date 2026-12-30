@@ -10,6 +10,7 @@ import { getServerSession, Profile } from "next-auth"
 import AuditLog from '@/models/AuditLog'
 import { AuditLogType } from '@/types'
 import { isDemoAccountEmail } from '@/utils/demoAccount'
+import { keptAffiliation } from '@/utils/keptAffiliation'
 import type { NextAuthOptions } from "next-auth"
 
 function getLatestGradYear(): number {
@@ -164,30 +165,31 @@ export const config = {
                         const apiAffiliationType = res.item.affiliations[0]?.type || null
                         const existingUser = await User.findOne({ email: profile?.email }).lean()
                         const existingAffiliation = existingUser?.affiliation || null
-                        const wasStudent = existingAffiliation === 'student'
-                        const wasAlumni = existingAffiliation === 'alumni'
-                        const shouldPreserveAffiliation = (wasStudent || wasAlumni) && apiAffiliationType === 'affiliate'
+                        const kept = keptAffiliation({
+                            reported: apiAffiliationType,
+                            stored: existingAffiliation,
+                            classOf: existingUser?.classOf
+                        })
+                        const shouldPreserveProfile = kept !== null
 
-                        const verified = shouldPreserveAffiliation ? true : apiAffiliationType === 'student'
-                        const affiliation = shouldPreserveAffiliation
-                            ? (wasStudent ? 'alumni' : existingAffiliation)
-                            : apiAffiliationType
-                        const year = shouldPreserveAffiliation ? (existingUser?.year || 'A') : classYearAffiliation?.classYear || null
+                        const verified = shouldPreserveProfile || apiAffiliationType === 'student'
+                        const affiliation = kept ?? apiAffiliationType
+                        const year = shouldPreserveProfile ? (existingUser?.year || 'A') : classYearAffiliation?.classYear || null
 
                         // Safely compute classOf, handling the absence of classYear
                         const classOf = (classYearAffiliation && classYearAffiliation.classYear !== 'G' && classYearAffiliation.classYear !== 'U')
                             ? (getLatestGradYear() + 1) - Number(classYearAffiliation.classYear)
                             : existingUser?.classOf || null
 
-                        const courseAffiliation = shouldPreserveAffiliation
+                        const courseAffiliation = shouldPreserveProfile
                             ? existingUser?.courseAffiliation || []
                             : courseOptionObjects
 
-                        if (shouldPreserveAffiliation && apiAffiliationType === 'affiliate' && existingUser) {
+                        if (shouldPreserveProfile && existingUser) {
                             await AuditLog.create({
                                 actor: existingUser._id,
-                                description: `Preserved ${existingAffiliation || 'prior'} status and course affiliations for ${existingUser.kerb} despite API reporting "affiliate"`,
-                                type: AuditLogType.PreserveAlumni
+                                description: `Kept ${existingUser.kerb} as ${kept} with their class year and majors; the People API reported "affiliate"`,
+                                type: AuditLogType.PreserveStudentProfile
                             })
                         }
 

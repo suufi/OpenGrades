@@ -100,7 +100,9 @@ async function handler (
             }
         }
 
-        const finalCourseAffiliation = [...validCourseOptionObjects, ...preservedHistoricalPrograms]
+        const finalCourseAffiliation = classYearAffiliation
+            ? [...validCourseOptionObjects, ...preservedHistoricalPrograms]
+            : (user?.courseAffiliation ?? [])
 
         await User.findOneAndUpdate(
             { email },

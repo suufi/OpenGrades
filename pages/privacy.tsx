@@ -179,7 +179,7 @@ const PrivacyPolicyPage: NextPage = () => {
             <List mb="xl">
                 <List.Item><strong>Account:</strong> Retained while active. Contact us to delete your account.</List.Item>
                 <List.Item><strong>Reviews:</strong> You can delete individual reviews anytime.</List.Item>
-                <List.Item><strong>Alumni:</strong> Accounts of departed students may be preserved to retain valuable reviews — you can request full deletion.</List.Item>
+                <List.Item><strong>After you graduate or while you&apos;re away:</strong> Your account and reviews stay. You can ask us to delete them.</List.Item>
             </List>
 
             {/* Your Rights */}

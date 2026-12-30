@@ -23,7 +23,7 @@ import { NavigationLinks, UserSection } from '@/components/Navbar'
 import Logo from '@/components/Logo'
 import { formatCourseOptionCode } from '@/utils/courseOptions'
 import { hasRecentGradeReport } from '@/utils/hasRecentGradeReport'
-import { isPublicPath } from '@/utils/publicRoutes'
+import { isPublicPath, publicPageUrl } from '@/utils/publicRoutes'
 
 import PlausibleProvider from 'next-plausible'
 
@@ -760,6 +760,7 @@ function App({ pageProps, Component, router }: AppProps) {
 
 export default function AppWrapper({ Component, pageProps, router }: AppProps) {
   const [queryClient] = useState(() => createAppQueryClient())
+  const pageUrl = publicPageUrl(router.pathname, router.asPath)
 
   useEffect(() => {
     (window as any).dataLayer = (window as any).dataLayer || []
@@ -779,9 +780,10 @@ export default function AppWrapper({ Component, pageProps, router }: AppProps) {
       <meta name="description" content="MIT OpenGrades is a platform for students to share their experiences with classes at MIT." />
       <meta name="keywords" content="MIT, OpenGrades, Course Reviews, Course Ratings, MIT Course Reviews, MIT Course Ratings" />
 
-      <meta property="og:title" content="MIT OpenGrades" />
-      <meta property="og:description" content="MIT OpenGrades is a platform for students to share their experiences with classes at MIT." />
-      <meta property="og:url" content="https://opengrades.mit.edu" />
+      <link key="canonical" rel="canonical" href={pageUrl} />
+      <meta key="og:title" property="og:title" content="MIT OpenGrades" />
+      <meta key="og:description" property="og:description" content="MIT OpenGrades is a platform for students to share their experiences with classes at MIT." />
+      <meta key="og:url" property="og:url" content={pageUrl} />
       <meta property="og:image" content="https://opengrades.mit.edu/icons/icon-512x512.png" />
       <meta property="og:type" content="website" />
       <meta name="twitter:card" content="summary" />
@@ -806,7 +808,6 @@ export default function AppWrapper({ Component, pageProps, router }: AppProps) {
               <Notifications />
               <ModalsProvider>
                 {/* <App {...pageProps} /> */}
-                <link rel="canonical" href="https://opengrades.mit.edu" />
                 <App pageProps={pageProps} Component={Component} router={router} />
                 {/* <Script src='https://www.googletagmanager.com/gtag/js?id=G-2EWKT6ED8T' strategy='afterInteractive' /> */}
               </ModalsProvider>

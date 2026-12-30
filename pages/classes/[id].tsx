@@ -28,6 +28,11 @@ import CourseEmbedding from '../../models/CourseEmbedding'
 
 import { IClass, IClassReview, IContentSubmission, IParams, IReport, IUser, LetterGrade, TimeRange } from '../../types'
 import { formatTermDisplay } from '@/utils/formatTerm'
+import { classIndexing, classPageTitle, listedClassesFilter } from '@/utils/classIndexing'
+import type { ClassIndexing } from '@/utils/classIndexing'
+import { absoluteUrl } from '@/utils/publicRoutes'
+import { signedOutClassProps } from '@/utils/signedOutClassProps'
+import { easternNow } from '@/utils/termAutomation'
 import type { IHarvardMeetingPattern } from '@/types/harvardCourse'
 
 import GradeChart from '../../components/GradeChart'
@@ -875,6 +880,7 @@ interface ClassPageProps {
     requiredBy: { subjectNumber: string; subjectTitle: string }[]
   }
   similarCourses?: SimilarCourseEntry[]
+  indexing?: ClassIndexing
 }
 
 // const ContentSubmissionCard = ({ classId, contentSubmission, refreshData, reportsProp }: { classId: string, contentSubmission: IContentSubmission, refreshData: Function, reportsProp: IReport[] }) => {
@@ -1011,7 +1017,7 @@ function formatHarvardMeetingDays(p: IHarvardMeetingPattern): string {
   return days.join(', ') || '—'
 }
 
-const ClassPageContent = ({ userProp, classProp, classReviewsProp, contentSubmissionProp, gradePointsProp, myReview, reportsProp, lastGradeReportUpload, embeddingStatus, relatedClasses, similarCourses, favoriteClasses, referencedClasses }: InferGetServerSidePropsType<typeof getServerSideProps>) => {
+const ClassPageContent = ({ userProp, classProp, classReviewsProp, contentSubmissionProp, gradePointsProp, myReview, reportsProp, lastGradeReportUpload, embeddingStatus, relatedClasses, similarCourses, favoriteClasses, referencedClasses, indexing }: InferGetServerSidePropsType<typeof getServerSideProps>) => {
   const router = useRouter()
   const signedIn = Boolean(userProp)
   const isHarvard = classProp.institution === 'harvard'
@@ -1252,10 +1258,13 @@ const ClassPageContent = ({ userProp, classProp, classReviewsProp, contentSubmis
   return (
     <Container style={{ padding: 'var(--mantine-spacing-lg)' }}>
       <Head>
-        <title>{classProp.subjectNumber} - MIT OpenGrades</title>
+        <title>{classPageTitle(classProp)}</title>
         <meta name="description" content={classProp.description} />
-        <meta property="og:title" content={`${classProp.subjectNumber} - MIT OpenGrades`} />
-        <meta property="og:description" content={classProp.description} />
+        <meta key="og:title" property="og:title" content={classPageTitle(classProp)} />
+        <meta key="og:description" property="og:description" content={classProp.description} />
+        {indexing && <link key="canonical" rel="canonical" href={absoluteUrl(indexing.canonicalPath)} />}
+        {indexing && <meta key="og:url" property="og:url" content={absoluteUrl(indexing.canonicalPath)} />}
+        {indexing?.noindex && <meta name="robots" content="noindex" />}
         <link rel="icon" href="/static/images/favicon.ico" />
       </Head>
 
@@ -1801,30 +1810,24 @@ export const getServerSideProps = (async (context) => {
           relatedClasses: JSON.parse(JSON.stringify(relatedClasses)),
           similarCourses: JSON.parse(JSON.stringify(similarCourses)),
           favoriteClasses: JSON.parse(JSON.stringify(favoriteClasses)),
-          referencedClasses: JSON.parse(JSON.stringify(referencedClasses))
+          referencedClasses: JSON.parse(JSON.stringify(referencedClasses)),
+          indexing: null
         }
       }
     }
   }
 
-  const { relatedClasses, similarCourses, referencedClasses } = await loadPublicClassExtras(id, classData, false)
+  // Signed out: catalog data only. No reviews, grades, uploads or user data.
+  const [extras, listedClasses] = await Promise.all([
+    loadPublicClassExtras(id, classData, false),
+    Class.find(listedClassesFilter(classData.subjectNumber)).select('subjectNumber term academicYear').lean(),
+  ])
   return {
-    props: {
-      session: null,
-      userProp: null,
-      classProp: JSON.parse(JSON.stringify(classData)),
-      classReviewsProp: [],
-      contentSubmissionProp: [],
-      gradePointsProp: [],
-      myReview: null,
-      reportsProp: [],
-      lastGradeReportUpload: false,
-      embeddingStatus: null,
-      relatedClasses: JSON.parse(JSON.stringify(relatedClasses)),
-      similarCourses: JSON.parse(JSON.stringify(similarCourses)),
-      favoriteClasses: [],
-      referencedClasses: JSON.parse(JSON.stringify(referencedClasses)),
-    }
+    props: signedOutClassProps({
+      classData,
+      ...extras,
+      indexing: classIndexing(classData, listedClasses, easternNow(new Date()).today),
+    })
   }
 })
 

@@ -274,7 +274,7 @@ export enum AuditLogType {
     JoinPlatform = 'JoinPlatform',
     VerifyPlatform = 'VerifyPlatform',
     DeanonymizeReview = 'DeanonymizeReview',
-    PreserveAlumni = 'PreserveAlumni',
+    PreserveStudentProfile = 'PreserveStudentProfile',
     PrivacySettingsUpdate = 'PrivacySettingsUpdate',
     ResolveTwinClasses = 'ResolveTwinClasses'
 }

@@ -23,7 +23,8 @@ const AuditLogSchema = new mongoose.Schema<IAuditLog>({
       'JoinPlatform',
       'VerifyPlatform',
       'DeanonymizeReview',
-      'PreserveAlumni',
+      'PreserveStudentProfile',
+      'PreserveAlumni', // name used before PreserveStudentProfile; old entries still have it
       'PrivacySettingsUpdate',
       'ResolveTwinClasses'
     ],
