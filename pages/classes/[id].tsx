@@ -1680,7 +1680,7 @@ export const getServerSideProps = (async (context) => {
   if (session) {
     if (session.user && session.user?.email) {
       const user: IUser = await User.findOne({ email: session.user.email })
-      const contentSubmissionData: IContentSubmission[] = await ContentSubmission.find({ class: id }).lean()
+      const contentSubmissionData: IContentSubmission[] = await ContentSubmission.find({ class: id }).select('-author').lean()
       myReview = await ClassReview.findOne({ class: id, author: user._id }).populate('class').lean()
       const favoriteClasses = user?.favoriteClasses || []
 

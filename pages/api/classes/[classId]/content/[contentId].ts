@@ -44,7 +44,8 @@ async function handler (
                     return res.status(404).json({ success: false, message: 'Class does not exist.' })
                 }
 
-                const content = await ContentSubmission.findById(req.query.contentId).populate(['class', 'author']).lean()
+                const upload = ContentSubmission.findById(req.query.contentId).populate('class')
+                const content = await (user.trustLevel >= 2 ? upload.populate('author') : upload.select('-author')).lean()
                 if (!content) {
                     return res.status(404).json({ success: false, message: 'Content not found.' })
                 }

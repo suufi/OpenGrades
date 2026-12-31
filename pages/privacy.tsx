@@ -131,7 +131,7 @@ const PrivacyPolicyPage: NextPage = () => {
 
             <List mb="xl">
                 <List.Item><strong>Reviews are anonymous:</strong> Your reviews are displayed without your kerb or name attached. Other users cannot see who authored a review.</List.Item>
-                <List.Item><strong>Classes taken:</strong> Other users can see which classes you've taken on the "Who's Taken What" page (your kerb is visible there)</List.Item>
+                <List.Item><strong>Classes taken:</strong> The "Who's Taken What" page shows how many students in each major and year took a class, never who they are</List.Item>
                 <List.Item><strong>Uploaded content:</strong> Files you upload are visible to other authenticated users</List.Item>
                 <List.Item><strong>Platform maintainers:</strong> Have access to all data (including review authorship) for moderation purposes</List.Item>
             </List>

@@ -47,7 +47,8 @@ async function handler(
   switch (method) {
     case 'GET':
       try {
-        const classes = await ContentSubmission.find({ class: req.query.classId }).populate(['class', 'author']).lean()
+        const uploads = ContentSubmission.find({ class: req.query.classId }).populate('class')
+        const classes = await (user.trustLevel >= 2 ? uploads.populate('author') : uploads.select('-author')).lean()
 
         return res.status(200).json({ success: true, data: classes })
       } catch (error: unknown) {
