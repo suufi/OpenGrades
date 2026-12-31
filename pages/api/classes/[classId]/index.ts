@@ -5,8 +5,8 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import mongoose from 'mongoose'
 import Class from '../../../../models/Class'
 import mongoConnection from '../../../../utils/mongoConnection'
-import ClassReview from '@/models/ClassReview'
 import { classForVisitor } from '@/utils/signedOutClassProps'
+import { studentCountStages } from '@/utils/studentCount'
 
 type Data = {
   success: boolean,
@@ -31,8 +31,8 @@ async function handler(
         if (!classDoc) {
           return res.status(404).json({ success: false, message: 'Class not found' })
         }
-        const userCount = await ClassReview.countDocuments({ class: classDoc._id, demo: { $ne: true } })
-        return res.status(200).json({ success: true, data: classForVisitor({ ...classDoc, userCount }, Boolean(user)) })
+        const [counted] = await Class.aggregate([{ $match: { _id: classDoc._id } }, ...studentCountStages])
+        return res.status(200).json({ success: true, data: classForVisitor({ ...classDoc, userCount: counted?.userCount ?? 0 }, Boolean(user)) })
       } catch (error: unknown) {
         if (error instanceof Error) {
           return res.status(400).json({ success: false, message: error.toString() })

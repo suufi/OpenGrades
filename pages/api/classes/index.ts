@@ -17,6 +17,7 @@ import { interleaveBySubjectNumber } from '@/utils/interleaveBySubjectNumber'
 import { getMitCourseCatalogBaseUrl, mitApiFetch } from '@/utils/mitApi'
 import { resolveClassSearchIds } from '@/utils/resolveClassSearch'
 import { canSortClassesBy, classForVisitor } from '@/utils/signedOutClassProps'
+import { studentCountStages } from '@/utils/studentCount'
 import { parseSearchQuery } from '@opengrades/api-client'
 
 import AuditLog from '@/models/AuditLog'
@@ -311,24 +312,7 @@ async function handler(
 
         const aggregationPipeline: Record<string, any>[] = [
           { $match: query },
-          {
-            $lookup: {
-              from: 'users',
-              localField: '_id',
-              foreignField: 'classesTaken',
-              as: 'users',
-            },
-          },
-          {
-            $addFields: {
-              userCount: { $size: '$users' },
-            },
-          },
-          {
-            $project: {
-              users: 0,
-            },
-          }
+          ...studentCountStages,
         ]
 
         if (Object.keys(sortQuery).length !== 0) {
