@@ -47,6 +47,7 @@ export interface WarehousePlan {
 
     offered: SyncedClass[]
     instructorChanges: InstructorChange[]
+    opened: { _id: string; subjectNumber: string }[]
     termIsOpen: boolean
 }
 
@@ -91,7 +92,7 @@ export function scheduleIsIncomplete(offered: number, scheduled: number): boolea
     return scheduled < offered * MIN_SCHEDULED_SHARE
 }
 
-export function planWarehouseSync({ term, entries, saved, scheduled, relatedNumbers, usualNumbers }: {
+export function planWarehouseSync({ term, entries, saved, scheduled, relatedNumbers, usualNumbers, fillGaps = false }: {
     term: string
     entries: WarehouseClass[]
     saved: SavedWarehouseClass[]
@@ -101,6 +102,8 @@ export function planWarehouseSync({ term, entries, saved, scheduled, relatedNumb
     relatedNumbers: (subjectNumber: string) => string[]
     /** Numbers that name a class in other terms, preferred when several could */
     usualNumbers: Set<string>
+    /** For past terms: also adds missing teachers and opens classes that were left closed */
+    fillGaps?: boolean
 }): WarehousePlan {
     const openClasses = saved.filter((c) => c.offered && c.reviewable).length
     const termIsOpen = openClasses > saved.filter((c) => c.offered).length / 2
@@ -170,6 +173,7 @@ export function planWarehouseSync({ term, entries, saved, scheduled, relatedNumb
 
     const updates: ClassUpdate[] = []
     const instructorChanges: InstructorChange[] = []
+    const opened: WarehousePlan['opened'] = []
     const gone: SyncedClass[] = []
     for (const cls of saved) {
         const own = entryByNumber.get(cls.subjectNumber)
@@ -182,7 +186,7 @@ export function planWarehouseSync({ term, entries, saved, scheduled, relatedNumb
             Object.assign(set, changedFields(cls, { ...details, ...(responsibleFaculty && { responsibleFaculty }) }))
             const faculty = responsibleFaculty?.name
             const from = cls.instructors ?? []
-            const to = nextInstructors(from, cls.responsibleFaculty?.name, faculty)
+            const to = nextInstructors(from, cls.responsibleFaculty?.name, faculty, { addMissing: fillGaps })
             if (to !== from && !cls.manualFields?.includes('instructors')) {
                 set.instructors = to
                 instructorChanges.push({ subjectNumber: cls.subjectNumber, from, to, offered: cls.offered })
@@ -191,6 +195,13 @@ export function planWarehouseSync({ term, entries, saved, scheduled, relatedNumb
             gone.push({ term, subjectNumber: cls.subjectNumber, offered: false })
         }
         if (own) Object.assign(set, fieldChanges(cls, own.fields))
+
+        if (fillGaps && termIsOpen && cls.offered && !cls.reviewable && entry?.offered) {
+            set.reviewable = true
+            // One with other numbers may have been hidden because it is a duplicate
+            if (cls.display === false && !cls.aliases?.length) set.display = true
+            opened.push({ _id: cls._id, subjectNumber: cls.subjectNumber })
+        }
 
         const aliases = newAliases.get(cls._id) ?? []
         if (Object.keys(set).length > 0 || aliases.length > 0) {
@@ -205,5 +216,5 @@ export function planWarehouseSync({ term, entries, saved, scheduled, relatedNumb
         offered: isOffered ?? (savedByNumber.get(subjectNumber) ?? savedByAlias.get(subjectNumber))?.offered ?? false,
     }))
 
-    return { create, updates, offered: [...offered, ...gone], instructorChanges, termIsOpen }
+    return { create, updates, offered: [...offered, ...gone], instructorChanges, opened, termIsOpen }
 }

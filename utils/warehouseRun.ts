@@ -22,6 +22,7 @@ export interface WarehousePayload {
     offered: Record<string, WarehouseOfferedRow[]>
     dryRun?: boolean
     allowManyChanges?: boolean
+    fillGaps?: boolean
 }
 
 export function getWarehouseMode(value: string | undefined): WarehouseMode {
@@ -63,6 +64,7 @@ function prepare(payload: WarehousePayload, term: string) {
         catalog: payload.catalogs[term.slice(0, 4)],
         offered: payload.offered[term],
         allowManyChanges: payload.allowManyChanges === true,
+        fillGaps: payload.fillGaps === true,
     })
 }
 

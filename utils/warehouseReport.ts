@@ -15,6 +15,7 @@ export interface TermSyncReport {
     newOffered: string[]
     nowOffered: string[]
     noLongerOffered: string[]
+    nowReviewable: string[]
 
     ignoredOfferedChanges: number
     instructorChanges: InstructorChange[]
@@ -50,6 +51,7 @@ function describeTerm(report: TermSyncReport): string[] {
         report.newOffered.length > 0 && `New: ${list(report.newOffered)}`,
         report.nowOffered.length > 0 && `Now offered: ${list(report.nowOffered)}`,
         report.noLongerOffered.length > 0 && `No longer offered: ${list(report.noLongerOffered)}`,
+        report.nowReviewable.length > 0 && `Now open for reviews: ${list(report.nowReviewable)}`,
         report.ignoredOfferedChanges > 0
             && `The warehouse disagrees on whether ${number(report.ignoredOfferedChanges)} classes are offered. That is too many to be right, so none of those were changed. To save them anyway, run: warehouse-nightly.py --terms ${report.term} --allow-many-changes`,
         instructors.length > 0 && `New instructor: ${list(instructors)}`,

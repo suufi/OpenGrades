@@ -155,6 +155,7 @@ def run(config, args):
         "offered": offered,
         "dryRun": args.dry_run,
         "allowManyChanges": args.allow_many_changes,
+        "fillGaps": args.fill_gaps,
     })
     if mode == "off" and not args.dry_run:
         log("The sync is off on the site, so nothing was saved")
@@ -178,6 +179,8 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true", help="only show what would change")
     parser.add_argument("--allow-many-changes", action="store_true",
                         help="save changes to what is offered even when there are suspiciously many")
+    parser.add_argument("--fill-gaps", action="store_true",
+                        help="also add missing teachers and open classes that were left closed, for past terms")
     parser.add_argument("--retries", type=int, default=0, help="times to try again, ten minutes apart")
     args = parser.parse_args(argv)
 

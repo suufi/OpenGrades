@@ -149,8 +149,11 @@ function readOffered(term: string, row: WarehouseSubjectRow, sections: Warehouse
     return sections.length > 0 ? null : false
 }
 
+const withoutCapsLock = (name: string) =>
+    name === name.toUpperCase() ? name.toLowerCase().replace(/(^|[\s'-])\S/g, (start) => start.toUpperCase()) : name
+
 export function facultyName(name: string): string {
-    const [last, first] = name.split(',').map((part) => part.trim())
+    const [last, first] = withoutCapsLock(name).split(',').map((part) => part.trim())
     return first ? `${first[0]}. ${last}` : last
 }
 
@@ -167,19 +170,57 @@ function readInstructors(term: string, row: WarehouseSubjectRow, sections: Wareh
 
 const withoutAccents = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
+function editDistance(a: string, b: string): number {
+    let row = Array.from({ length: b.length + 1 }, (_, j) => j)
+    for (let i = 1; i <= a.length; i++) {
+        const next = [i]
+        for (let j = 1; j <= b.length; j++) {
+            next.push(Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + Number(a[i - 1] !== b[j - 1])))
+        }
+        row = next
+    }
+    return row[b.length]
+}
+
+function isSpelledAlike(a: string, b: string): boolean {
+    const [x, y] = [a, b].map((surname) => surname.replace(/[^a-z]/g, '').replace(/([aou])e/g, '$1'))
+    const length = Math.min(x.length, y.length)
+    const allowed = length >= 6 ? 2 : length >= 4 ? 1 : 0
+    return x[0] === y[0] && editDistance(x, y) <= allowed
+}
+
 function isSamePerson(name: string, faculty: string): boolean {
     const [last, first = ''] = faculty.split(',').map(withoutAccents)
     const surname = withoutAccents(name).replace(/^(\S+\.\s*)+/, '')
-    if (surname === last) return true
+    const initial = withoutAccents(name)[0]
+    const words = (text: string) => ` ${text.split(/[\s-]+/).join(' ')} `
+    if (words(surname) === words(last)) return true
+    // The warehouse has a few first and last names the wrong way round
+    if (surname === first && initial === last[0]) return true
 
-    const words = (text: string) => text.split(/[\s-]+/)
-    return withoutAccents(name)[0] === first[0] && (words(last).includes(surname) || words(surname).includes(last))
+    return initial === first[0]
+        && (words(last).includes(words(surname)) || words(surname).includes(words(last)) || isSpelledAlike(surname, last))
 }
 
-export function nextInstructors(saved: string[], before: string | null | undefined, now: string | null | undefined): string[] {
-    if (!now || now === before || saved.some((name) => isSamePerson(name, now))) return saved
+const HTML_TAG = /<[^>]*>/g
 
-    const others = saved.filter((name) => isPerson(name) && !(before && isSamePerson(name, before)))
+function withoutTags(names: string[]): string[] {
+    if (names.every((name) => name.search(HTML_TAG) === -1)) return names
+    const cleaned = names.map((name) => name.replace(HTML_TAG, ' ').replace(/\s+/g, ' ').trim())
+    return [...new Set(cleaned)].filter(Boolean)
+}
+
+
+export function nextInstructors(
+    saved: string[],
+    before: string | null | undefined,
+    now: string | null | undefined,
+    { addMissing = false } = {}
+): string[] {
+    const names = withoutTags(saved)
+    if (!now || (now === before && !addMissing) || names.some((name) => isSamePerson(name, now))) return names
+
+    const others = names.filter((name) => isPerson(name) && !(before && isSamePerson(name, before)))
     return [facultyName(now), ...others]
 }
 

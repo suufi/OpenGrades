@@ -32,11 +32,12 @@ interface TermSync {
     save: () => Promise<void>
 }
 
-export async function prepareTermSync({ term, catalog, offered, allowManyChanges }: {
+export async function prepareTermSync({ term, catalog, offered, allowManyChanges, fillGaps }: {
     term: string
     catalog: WarehouseSubjectRow[]
     offered: WarehouseOfferedRow[]
     allowManyChanges: boolean
+    fillGaps: boolean
 }): Promise<TermSync> {
     const year = term.slice(0, 4)
     const lastYearTerm = sameTermLastYear(term)
@@ -49,7 +50,7 @@ export async function prepareTermSync({ term, catalog, offered, allowManyChanges
 
     const entries = readWarehouseClasses(term, catalog, offered)
     const scheduled = new Set(offered.map((row) => normalizeSubjectId(row.SUBJECT_ID)))
-    const plan = planWarehouseSync({ term, entries, saved, scheduled, relatedNumbers, usualNumbers: new Set(usualNumbers) })
+    const plan = planWarehouseSync({ term, entries, saved, scheduled, relatedNumbers, usualNumbers: new Set(usualNumbers), fillGaps })
     const newOffered = plan.create.filter((c) => c.offered).map((c) => c.subjectNumber)
     const offeredBefore = saved.filter((c) => c.offered).length
 
@@ -69,11 +70,13 @@ export async function prepareTermSync({ term, catalog, offered, allowManyChanges
         newOffered: [],
         nowOffered: [],
         noLongerOffered: [],
+        nowReviewable: [],
         ignoredOfferedChanges: 0,
         instructorChanges: [],
         refused: null,
     }
-    if (tooFarFromLastYear(offeredInWarehouse, lastYear)) report.refused = 'count'
+    // The first year we have can only be compared with itself
+    if (tooFarFromLastYear(offeredInWarehouse, lastYear || offeredBefore)) report.refused = 'count'
     else if (scheduleIsIncomplete(report.listed, report.scheduled)) report.refused = 'schedule'
     if (report.refused) return { report, save: async () => {} }
 
@@ -89,6 +92,7 @@ export async function prepareTermSync({ term, catalog, offered, allowManyChanges
             newOffered,
             nowOffered: numbers(turnOn),
             noLongerOffered: numbers(turnOff),
+            nowReviewable: plan.opened.map((c) => c.subjectNumber),
             ignoredOfferedChanges: ignored,
             instructorChanges: plan.instructorChanges,
         },
@@ -101,7 +105,7 @@ async function saveTerm(term: string, plan: WarehousePlan, { turnOn, turnOff }: 
     const created = plan.create.map((c) => ({ ...c, _id: new Types.ObjectId(), warehouseSyncedAt }))
 
     if (plan.termIsOpen) {
-        const opened = [...turnOn, ...created.filter((c) => c.reviewable).map((c) => c._id)]
+        const opened = [...turnOn, ...plan.opened.map((c) => c._id), ...created.filter((c) => c.reviewable).map((c) => c._id)]
         await TermOpening.updateOne({ _id: term, status: 'open' }, { $addToSet: { openedClassIds: { $each: opened } } })
     }
     if (created.length > 0) await Class.insertMany(created)
