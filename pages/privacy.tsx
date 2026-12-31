@@ -86,7 +86,7 @@ const PrivacyPolicyPage: NextPage = () => {
                 <List.Item>To authenticate you as an MIT community member</List.Item>
                 <List.Item>To display your reviews to other authenticated users</List.Item>
                 <List.Item>To personalize course recommendations based on your history</List.Item>
-                <List.Item>To show "Who's Taken What" data (which students took which classes)</List.Item>
+                <List.Item>To show "Who's Taken What" data (how many students took each class)</List.Item>
                 <List.Item>To identify aggregate trends (e.g., do first-gen students rate a class differently?)</List.Item>
                 <List.Item>To power AI-assisted search (see below)</List.Item>
                 <List.Item>To occasionally email you about platform updates (if opted in)</List.Item>
