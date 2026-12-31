@@ -16,6 +16,7 @@ import {
 import { interleaveBySubjectNumber } from '@/utils/interleaveBySubjectNumber'
 import { getMitCourseCatalogBaseUrl, mitApiFetch } from '@/utils/mitApi'
 import { resolveClassSearchIds } from '@/utils/resolveClassSearch'
+import { canSortClassesBy, classForVisitor } from '@/utils/signedOutClassProps'
 import { parseSearchQuery } from '@opengrades/api-client'
 
 import AuditLog from '@/models/AuditLog'
@@ -274,7 +275,7 @@ async function handler(
               sortQuery.userCount = -1
             } else if (sortField === 'reviews') {
               sortQuery.classReviewCount = -1
-            } else {
+            } else if (canSortClassesBy(sortField as string, Boolean(user))) {
               sortQuery[sortField as string] = sortOrder === 'asc' ? 1 : -1
             }
           } else {
@@ -401,7 +402,7 @@ async function handler(
 
           return res.status(200).json({
             success: true,
-            data: classes,
+            data: classes.map((classEntry) => classForVisitor(classEntry, Boolean(user))),
           })
         }
 
@@ -454,7 +455,7 @@ async function handler(
 
         return res.status(200).json({
           success: true,
-          data: classesWithReviews,
+          data: classesWithReviews.map((classEntry) => classForVisitor(classEntry, Boolean(user))),
           meta: {
             currentPage: pageNumber,
             totalPages,

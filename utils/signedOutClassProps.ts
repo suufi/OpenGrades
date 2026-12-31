@@ -28,6 +28,29 @@ const CLASS_FIELDS = [
     'warehouseSyncedAt',
     'harvardSource',
 ] as const
+const API_FIELDS = [
+    ...CLASS_FIELDS,
+    'department',
+    'crossListedDepartments',
+    'academicYear',
+    'reviewable',
+    'unitHours',
+    'prerequisites',
+    'corequisites',
+    'has_final',
+    'classTags',
+    'quarterInformation',
+    'jointSubjects',
+    'equivalentSubjects',
+    'meetsWithSubjects',
+    'oldSubjectNumber',
+    'responsibleFaculty',
+    'userCount',
+    'classReviewCount',
+    'contentSubmissionCount',
+    'highlight',
+    'score',
+] as const
 const RELATED_FIELDS = ['_id', 'subjectNumber', 'subjectTitle', 'department', 'institution'] as const
 const SIMILAR_FIELDS = [...RELATED_FIELDS, 'term', 'score'] as const
 const REFERENCED_FIELDS = ['_id', 'subjectNumber', 'subjectTitle', 'description', 'term'] as const
@@ -71,3 +94,9 @@ export function signedOutClassProps({ classData, relatedClasses, similarCourses,
         indexing,
     }
 }
+export const classForVisitor = (classData: object, signedIn: boolean): object =>
+    signedIn ? classData : pick(classData, API_FIELDS)
+
+/** Sorting by a field gives its order away, so signed-out visitors can only sort by fields they are sent. */
+export const canSortClassesBy = (field: string, signedIn: boolean) =>
+    signedIn || (API_FIELDS as readonly string[]).includes(field)

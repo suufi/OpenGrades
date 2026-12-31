@@ -6,6 +6,7 @@ import mongoose from 'mongoose'
 import Class from '../../../../models/Class'
 import mongoConnection from '../../../../utils/mongoConnection'
 import ClassReview from '@/models/ClassReview'
+import { classForVisitor } from '@/utils/signedOutClassProps'
 
 type Data = {
   success: boolean,
@@ -31,7 +32,7 @@ async function handler(
           return res.status(404).json({ success: false, message: 'Class not found' })
         }
         const userCount = await ClassReview.countDocuments({ class: classDoc._id, demo: { $ne: true } })
-        return res.status(200).json({ success: true, data: { ...classDoc, userCount } })
+        return res.status(200).json({ success: true, data: classForVisitor({ ...classDoc, userCount }, Boolean(user)) })
       } catch (error: unknown) {
         if (error instanceof Error) {
           return res.status(400).json({ success: false, message: error.toString() })
